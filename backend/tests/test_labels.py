@@ -18,23 +18,36 @@ def test_label_space_matches_goemotions() -> None:
     assert EMOTIONS[-1] == "neutral"
 
 
-def test_collapse_sums_probability_mass() -> None:
+def test_collapse_takes_the_strongest_label_per_archetype() -> None:
     probs = [0.0] * NUM_LABELS
-    probs[EMOTIONS.index("joy")] = 0.5
-    probs[EMOTIONS.index("love")] = 0.25
+    probs[EMOTIONS.index("joy")] = 0.8
+    probs[EMOTIONS.index("love")] = 0.3
     probs[EMOTIONS.index("sadness")] = 0.25
 
     collapsed = collapse_to_archetypes(probs)
     assert set(collapsed) == set(ARCHETYPES)
-    assert collapsed["joy"] == pytest.approx(0.75)
+    # max, not sum: joy and love are the same family, and 0.8 is the strongest
+    assert collapsed["joy"] == pytest.approx(0.8)
     assert collapsed["sadness"] == pytest.approx(0.25)
     assert collapsed["anger"] == 0.0
-    assert sum(collapsed.values()) == pytest.approx(1.0)
+
+
+def test_one_confident_label_beats_many_weak_ones() -> None:
+    """The regression that made the face smile at bad news.
+
+    Twenty weak 0.4s used to outvote a confident 0.9 through the sum; the face
+    is supposed to follow the confident label, not the crowd.
+    """
+    probs = {label: 0.4 for label in EMOTIONS}
+    probs["neutral"] = 0.9
+    collapsed = collapse_to_archetypes(probs)
+    assert max(collapsed, key=collapsed.get) == "neutral"
+    assert collapsed["neutral"] == pytest.approx(0.9)
 
 
 def test_collapse_accepts_a_label_map() -> None:
     collapsed = collapse_to_archetypes({"annoyance": 0.6, "disapproval": 0.4})
-    assert collapsed["anger"] == pytest.approx(1.0)
+    assert collapsed["anger"] == pytest.approx(0.6)
 
 
 def test_collapse_rejects_wrong_arity() -> None:

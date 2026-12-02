@@ -141,7 +141,13 @@ class FaceTable:
 
 
 def collapse_to_archetypes(probs: Sequence[float] | Mapping[str, float]) -> dict[str, float]:
-    """Sum the 28 label probabilities into the 7 archetypes.
+    """Collapse the 28 label probabilities onto the 7 face archetypes.
+
+    An archetype is as present as its *strongest* label (max, not sum). The 28
+    outputs are independent sigmoids that all sit around 0.2-0.45 for ordinary
+    text, so summing lets a dozen weak labels outvote one confident one — and the
+    face then contradicts the emotion bars. Max keeps the rig honest: "joy" is on
+    the face because something in the joy family actually fired.
 
     Returns a dense dict over ``ARCHETYPES`` (always all 7 keys) so callers can
     blend the rig without caring which labels fired.
@@ -158,7 +164,7 @@ def collapse_to_archetypes(probs: Sequence[float] | Mapping[str, float]) -> dict
         archetype = EMOTION_TO_ARCHETYPE.get(label)
         if archetype is None:
             raise ValueError(f"unknown label in prediction vector: {label!r}")
-        out[archetype] += float(prob)
+        out[archetype] = max(out[archetype], float(prob))
     return out
 
 

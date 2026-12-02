@@ -42,7 +42,7 @@ from spec §3.5 doing its job, not a bug.
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 110 tests
+make test         # 112 tests
 ```
 
 Without `make`:
@@ -124,7 +124,7 @@ backend/app/
     emotions_to_face.yaml   7 archetypes x 12 rig params
   safety/                 crisis-phrase guardrail + YAML rules
   store/                  SQLAlchemy models + repository
-backend/tests/            110 tests: mapping data, guardrail, baseline, composition, HTTP, store
+backend/tests/            112 tests: mapping data, guardrail, baseline, composition, HTTP, store
 eval/golden_set.py        regression gate used by CI
 training/                 artifacts contract + hyperparameters (no trainer yet)
 docs/                     MODEL_CARD.md, DECISIONS.md

@@ -99,7 +99,13 @@ export default function Studio() {
             {text.length}/{MAX_CHARS} characters
           </span>
           <span className="muted-text" aria-live="polite">
-            {thinking ? "analysing…" : analysis ? `read as ${topEmotion}` : "waiting for text"}
+            {thinking
+              ? "analysing…"
+              : !analysis
+                ? "waiting for text"
+                : analysis.state === "guardrail"
+                  ? "crisis support shown"
+                  : `read as ${topEmotion}`}
           </span>
         </div>
         {analysis && (

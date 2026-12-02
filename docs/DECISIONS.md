@@ -121,6 +121,18 @@ information.
 coefficients (0.35 valence, 0.30/0.20 arousal) are behaviour of the renderer and
 live in `mapping/face.py`, where they are unit-tested against the rig contract.
 
+**D27. Archetype collapse is `max`, not `sum` (found by looking at the rendered
+face).** The first implementation summed the 28 label probabilities per
+archetype and normalised. Because the 28 outputs are independent sigmoids that
+all sit around 0.2–0.45 on ordinary text, eleven mediocre negative labels
+outweighed one confident `neutral`… and the face *smiled* at "the email arrived
+and my stomach dropped", while the bars above it said `neutral`. The face is the
+headline feature; a rig that contradicts the numbers is worse than no rig. An
+archetype is now as present as its strongest label, which matches multi-label
+semantics ("joy is on the face because something in the joy family fired") and is
+guarded by two tests, one of which is explicitly a regression test for the smile
+at bad news.
+
 ## Testing and evaluation
 
 **D24. The golden set is a tripwire, not a benchmark.** 40 hand-written

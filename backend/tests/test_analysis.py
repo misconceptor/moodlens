@@ -13,6 +13,7 @@ from app.analysis import (
 )
 from app.config import Settings
 from app.mapping.labels import EMOTIONS, MappingRegistry
+from app.ml.predictor import LexiconPredictor, PredictorRegistry
 from app.safety.guardrail import Guardrail
 from conftest import stub_registry_with
 
@@ -168,3 +169,23 @@ def test_emoji_scores_track_probability(mappings: MappingRegistry) -> None:
     picks = select_emojis([("joy", 0.8), ("love", 0.4)], mappings, min_prob=0.1)
     assert picks[0].score == 0.8
     assert picks[1].score == 0.4
+
+
+def test_face_follows_the_top_emotion_not_the_label_crowd(
+    settings: Settings, mappings: MappingRegistry, guardrail: Guardrail
+) -> None:
+    """Regression: a dozen weak negative labels used to outweigh a confident
+    neutral, and the face smiled at bad news. The rig must follow the prediction,
+    not the average of everything the model was unsure about.
+    """
+    registry = PredictorRegistry(LexiconPredictor("vader-baseline-b1"), "test")
+    analysis = analyze_one(
+        "Then the email arrived and my stomach dropped.",
+        explain=False,
+        registry=registry,
+        mappings=mappings,
+        settings=settings,
+        guardrail=guardrail,
+    )
+    assert analysis.emotions[0][0] == "neutral"
+    assert analysis.face["mouth_corner"] <= 0.1, "the face must not smile at bad news"
