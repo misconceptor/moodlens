@@ -1,0 +1,7 @@
+{
+  "scorer": "vader-baseline-b1",
+  "examples": 40,
+  "hits": 38,
+  "top1_accuracy": 0.95,
+  "recorded_at": "2026-12-02T20:36:42+00:00"
+}

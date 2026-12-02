@@ -1,0 +1,134 @@
+# Curated regression fixture for the analysis pipeline (spec 11).
+#
+# This is NOT a benchmark and NOT evidence that the model is good: it is a
+# tripwire. It answers one question only — "did a change quietly break the
+# pipeline on inputs we already agreed about?" The numbers in the eval report
+# come from GoEmotions, not from this file.
+#
+# `expected` is the single label the text most plausibly carries. `accept` lists
+# other labels that a reasonable annotator would also choose; either counts as a
+# pass, because refusing to acknowledge ambiguity in the fixture would be the
+# same dishonesty the app refuses to commit.
+version: "1.0.0"
+
+examples:
+  - text: "I love you, you're the best thing in my life."
+    expected: love
+    accept: [caring, admiration]
+  - text: "This is the most beautiful thing I have ever seen."
+    expected: admiration
+    accept: [love, joy]
+  - text: "hahaha I can't stop laughing at this"
+    expected: amusement
+    accept: [joy]
+  - text: "I am absolutely furious about what happened."
+    expected: anger
+    accept: [annoyance, disapproval]
+  - text: "ugh, my train is delayed again, so annoying"
+    expected: annoyance
+    accept: [disapproval, anger]
+  - text: "Sounds good, I agree with that plan."
+    expected: approval
+    accept: [neutral]
+  - text: "Please take care of yourself, I'm worried about you."
+    expected: caring
+    accept: [fear, nervousness]
+  - text: "wait, what? I don't understand what you mean at all"
+    expected: confusion
+    accept: [curiosity]
+  - text: "I wonder how they built this, it's fascinating."
+    expected: curiosity
+    accept: [admiration]
+  - text: "I really want that jacket, I've been craving it for weeks."
+    expected: desire
+    accept: [optimism]
+  - text: "I was so disappointed by the ending, what a letdown."
+    expected: disappointment
+    accept: [sadness, disapproval]
+  - text: "That policy is wrong and unacceptable."
+    expected: disapproval
+    accept: [anger]
+  - text: "This is disgusting, I feel sick just looking at it."
+    expected: disgust
+    accept: [disapproval]
+  - text: "I can't believe I said that out loud, so embarrassing."
+    expected: embarrassment
+    accept: [remorse, nervousness]
+  - text: "I'm so excited for the trip, I can't wait!"
+    expected: excitement
+    accept: [joy, optimism]
+  - text: "I'm scared of what might happen tomorrow."
+    expected: fear
+    accept: [nervousness]
+  - text: "Thank you so much, I really appreciate your help."
+    expected: gratitude
+    accept: [caring, admiration]
+  - text: "I miss my grandmother. The grief still hurts."
+    expected: grief
+    accept: [sadness, love]
+  - text: "What a great day, I'm so happy right now."
+    expected: joy
+    accept: [optimism, excitement]
+  - text: "I'm so nervous about the interview tomorrow."
+    expected: nervousness
+    accept: [fear]
+  - text: "I'm hopeful that things will get better soon."
+    expected: optimism
+    accept: [relief]
+  - text: "I'm proud of what we achieved this year."
+    expected: pride
+    accept: [admiration, joy]
+  - text: "I just realized I left the keys inside."
+    expected: realization
+    accept: [surprise, neutral]
+  - text: "Phew, the exam is finally over. What a relief."
+    expected: relief
+    accept: [joy]
+  - text: "I'm sorry for what I said, I regret it."
+    expected: remorse
+    accept: [sadness, embarrassment]
+  - text: "I feel so sad and lonely tonight."
+    expected: sadness
+    accept: [grief, disappointment]
+  - text: "Wow, I did not expect that at all!"
+    expected: surprise
+    accept: [realization, excitement]
+  - text: "The meeting is at 3pm in room 204."
+    expected: neutral
+    accept: []
+  - text: "I updated the config file and reran the build."
+    expected: neutral
+    accept: [approval]
+  - text: "The package arrived on Tuesday."
+    expected: neutral
+    accept: []
+  - text: "That was genuinely hilarious, well played."
+    expected: amusement
+    accept: [admiration, approval]
+  - text: "I hate this so much I could scream."
+    expected: anger
+    accept: [annoyance, disgust]
+  - text: "My friends surprised me with a party, I was shocked."
+    expected: surprise
+    accept: [joy, gratitude]
+  - text: "I'm worried I won't finish everything on time."
+    expected: nervousness
+    accept: [fear]
+  - text: "You handled that so well, I admire you."
+    expected: admiration
+    accept: [approval, pride]
+  - text: "The whole situation makes me uneasy."
+    expected: nervousness
+    accept: [fear, confusion]
+  - text: "It is what it is."
+    expected: neutral
+    accept: [resignation, disappointment]
+  - text: "I want to say thank you for listening."
+    expected: gratitude
+    accept: [caring]
+  - text: "I feel awful about letting them down."
+    expected: remorse
+    accept: [sadness, disappointment]
+  - text: "This view is stunning, I'm in awe."
+    expected: admiration
+    accept: [surprise, joy]

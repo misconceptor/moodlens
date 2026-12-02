@@ -1,0 +1,18 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: moodlens:dev
+    ports:
+      - "8000:8000"
+    environment:
+      MOODLENS_DATABASE_URL: sqlite:////data/moodlens.db
+      MOODLENS_CORS_ORIGINS: '["http://localhost:5173"]'
+    volumes:
+      # Named volume, not a bind mount: the DB is disposable state (spec 8).
+      - moodlens-data:/data
+    restart: unless-stopped
+
+volumes:
+  moodlens-data:

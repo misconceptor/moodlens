@@ -1,0 +1,247 @@
+# Emotion -> emoji table. This file is DATA, versioned in git, and unit-tested
+# (28 entries, single-glyph unicodes, no duplicate primaries, every entry has a
+# rationale). Bump `version` on any change: it is stamped on every API response.
+version: "1.0.0"
+
+emotions:
+  - label: admiration
+    primary: { char: "🤩", name: "star-struck" }
+    alternates:
+      - { char: "👏", name: "clapping hands" }
+      - { char: "😍", name: "smiling face with heart-eyes" }
+    rationale: >-
+      Approval with awe: the star-struck face keeps the "impressed" edge that a
+      plain thumbs-up loses.
+
+  - label: amusement
+    primary: { char: "😂", name: "face with tears of joy" }
+    alternates:
+      - { char: "😄", name: "grinning face with smiling eyes" }
+      - { char: "🤭", name: "face with hand over mouth" }
+    rationale: >-
+      Louder laughter than joy; the hand-over-mouth alternate covers the quiet,
+      suppressed version.
+
+  - label: anger
+    primary: { char: "😠", name: "angry face" }
+    alternates:
+      - { char: "😡", name: "pouting face" }
+      - { char: "💢", name: "anger symbol" }
+    rationale: >-
+      The pout is the strongest single-glyph anger; the anger symbol covers the
+      "steam coming out of the ears" register.
+
+  - label: annoyance
+    primary: { char: "😒", name: "unamused face" }
+    alternates:
+      - { char: "🙄", name: "face with rolling eyes" }
+      - { char: "😤", name: "face with steam from nose" }
+    rationale: >-
+      Sits deliberately below anger: irritated, not furious.
+
+  - label: approval
+    primary: { char: "👍", name: "thumbs up" }
+    alternates:
+      - { char: "✅", name: "check mark button" }
+      - { char: "👌", name: "OK hand" }
+    rationale: >-
+      The plainest approval in the set; the check mark covers approving a
+      statement rather than a thing.
+
+  - label: caring
+    primary: { char: "🫂", name: "people hugging" }
+    alternates:
+      - { char: "🤗", name: "smiling face with open hands" }
+      - { char: "💗", name: "growing heart" }
+    rationale: >-
+      Tenderness aimed at someone else, which "love" alone does not capture.
+
+  - label: confusion
+    primary: { char: "😕", name: "confused face" }
+    alternates:
+      - { char: "🤔", name: "thinking face" }
+      - { char: "😵", name: "face with crossed-out eyes" }
+    rationale: >-
+      Mid-strength bewilderment; the thinking face covers confusion that is
+      actively being worked on.
+
+  - label: curiosity
+    primary: { char: "🧐", name: "face with monocle" }
+    alternates:
+      - { char: "👀", name: "eyes" }
+      - { char: "🤔", name: "thinking face" }
+    rationale: >-
+      Interest without confusion: the monocle reads as inspection, not
+      puzzlement.
+
+  - label: desire
+    primary: { char: "😍", name: "smiling face with heart-eyes" }
+    alternates:
+      - { char: "🤤", name: "drooling face" }
+      - { char: "🥺", name: "pleading face" }
+    rationale: >-
+      Wanting, not yet having; kept distinct from love by the drooling and
+      pleading alternates.
+
+  - label: disappointment
+    primary: { char: "😞", name: "disappointed face" }
+    alternates:
+      - { char: "😔", name: "pensive face" }
+      - { char: "💔", name: "broken heart" }
+    rationale: >-
+      Quiet let-down rather than grief; the broken heart covers the relational
+      version.
+
+  - label: disapproval
+    primary: { char: "👎", name: "thumbs down" }
+    alternates:
+      - { char: "🙅", name: "person gesturing NO" }
+      - { char: "😤", name: "face with steam from nose" }
+    rationale: >-
+      Judging the thing, not raging at it — that is what separates it from
+      anger.
+
+  - label: disgust
+    primary: { char: "🤢", name: "nauseated face" }
+    alternates:
+      - { char: "🤮", name: "face vomiting" }
+      - { char: "😖", name: "confounded face" }
+    rationale: >-
+      Visceral revulsion; the confounded alternate covers milder "this is
+      gross" reactions.
+
+  - label: embarrassment
+    primary: { char: "😳", name: "flushed face" }
+    alternates:
+      - { char: "🙈", name: "see-no-evil monkey" }
+      - { char: "😅", name: "grinning face with sweat" }
+    rationale: >-
+      Self-consciousness, not shame about a wrongdoing — that is remorse.
+
+  - label: excitement
+    primary: { char: "🥳", name: "partying face" }
+    alternates:
+      - { char: "🤩", name: "star-struck" }
+      - { char: "⚡", name: "high voltage" }
+    rationale: >-
+      High arousal and positive; the lightning alternate covers
+      anticipation-style excitement.
+
+  - label: fear
+    primary: { char: "😨", name: "fearful face" }
+    alternates:
+      - { char: "😱", name: "face screaming in fear" }
+      - { char: "😬", name: "grimacing face" }
+    rationale: >-
+      Threat appraisal; the grimace covers the anticipatory, lower-intensity
+      version.
+
+  - label: gratitude
+    primary: { char: "🙏", name: "folded hands" }
+    alternates:
+      - { char: "😊", name: "smiling face with smiling eyes" }
+      - { char: "💐", name: "bouquet" }
+    rationale: >-
+      Thanks offered to someone; the bouquet covers the "thank you, this was
+      kind" gift register.
+
+  - label: grief
+    primary: { char: "😭", name: "loudly crying face" }
+    alternates:
+      - { char: "🖤", name: "black heart" }
+      - { char: "💔", name: "broken heart" }
+    rationale: >-
+      Loss, not ordinary sadness; the black heart marks mourning without tears.
+
+  - label: joy
+    primary: { char: "😄", name: "grinning face with smiling eyes" }
+    alternates:
+      - { char: "🎉", name: "party popper" }
+      - { char: "😊", name: "smiling face with smiling eyes" }
+    rationale: >-
+      Bare, bright happiness with no object and no irony.
+
+  - label: love
+    primary: { char: "❤️", name: "red heart" }
+    alternates:
+      - { char: "🥰", name: "smiling face with hearts" }
+      - { char: "😍", name: "smiling face with heart-eyes" }
+    rationale: >-
+      Affection with an object; the oldest and least ambiguous glyph in the
+      set.
+
+  - label: nervousness
+    primary: { char: "😬", name: "grimacing face" }
+    alternates:
+      - { char: "😰", name: "anxious face with sweat" }
+      - { char: "😖", name: "confounded face" }
+    rationale: >-
+      Anticipatory unease, distinct from fear of a threat that is present now.
+
+  - label: optimism
+    primary: { char: "🌞", name: "sun with face" }
+    alternates:
+      - { char: "🤞", name: "crossed fingers" }
+      - { char: "✨", name: "sparkles" }
+    rationale: >-
+      Confidence about the future rather than pleasure in the present.
+
+  - label: pride
+    primary: { char: "🏆", name: "trophy" }
+    alternates:
+      - { char: "😌", name: "relieved face" }
+      - { char: "💪", name: "flexed biceps" }
+    rationale: >-
+      Achievement recognised, by the self or by others.
+
+  - label: realization
+    primary: { char: "💡", name: "light bulb" }
+    alternates:
+      - { char: "😮", name: "face with open mouth" }
+      - { char: "🤯", name: "exploding head" }
+    rationale: >-
+      The moment something clicks; the exploding head covers the overwhelming
+      version.
+
+  - label: relief
+    primary: { char: "😮‍💨", name: "face exhaling" }
+    alternates:
+      - { char: "😌", name: "relieved face" }
+      - { char: "🙌", name: "raising hands" }
+    rationale: >-
+      Tension released; deliberately distinct from joy, which is not about the
+      absence of threat.
+
+  - label: remorse
+    primary: { char: "😔", name: "pensive face" }
+    alternates:
+      - { char: "🙇", name: "person bowing" }
+      - { char: "💔", name: "broken heart" }
+    rationale: >-
+      Guilt about something done, which is why the bowing figure is the
+      alternate.
+
+  - label: sadness
+    primary: { char: "😢", name: "crying face" }
+    alternates:
+      - { char: "😞", name: "disappointed face" }
+      - { char: "🥀", name: "wilted flower" }
+    rationale: >-
+      Plain sorrow; kept below grief in intensity by the single-tear primary.
+
+  - label: surprise
+    primary: { char: "😮", name: "face with open mouth" }
+    alternates:
+      - { char: "😲", name: "astonished face" }
+      - { char: "🤯", name: "exploding head" }
+    rationale: >-
+      Neutral-valence startle: it does not say whether the surprise was good.
+
+  - label: neutral
+    primary: { char: "😐", name: "neutral face" }
+    alternates:
+      - { char: "🫤", name: "face with diagonal mouth" }
+      - { char: "⚪", name: "white circle" }
+    rationale: >-
+      An actual absence of signal, not mild approval; the white circle marks
+      "no reading".

@@ -1,0 +1,140 @@
+# Decisions
+
+Dated, reversible, and written down so the next person (or future me) knows why
+the code looks like this. Deviations from `info.md` are marked **[dev]**.
+
+## Architecture
+
+**D1. The repo root is the `moodlens/` folder.** `info.md` §10 shows a
+`moodlens/` wrapper directory; the working copy is already named, so
+`backend/`, `frontend/`, `training/` sit at the root. No functional difference.
+
+**D2. One composition module, `app/analysis.py`.** The spec implies the API layer
+would assemble results. Doing it in a framework-free module means the abstention
+rule, the guardrail rule and the emoji ranking rule are unit-tested as plain
+functions, and the API layer stays a serializer.
+
+**D3. Boot order is strict: mappings → predictor → DB.** A malformed YAML raises
+`MappingConfigError` and the process refuses to start. A missing model does not.
+The distinction is deliberate: bad data is our bug, a missing artifact is an
+expected deployment state.
+
+**D4. The predictor is behind a `Protocol`.** Nothing above `ml/predictor.py`
+imports `onnxruntime`, `transformers`, `torch` or `vaderSentiment`. Swapping to
+xlm-roberta (§12) means adding a predictor class, not touching routes.
+
+## Contract choices
+
+**D5. [dev] `state` gains `"guardrail"`.** §6 defines `confident | uncertain` but
+§9 requires crisis text to produce "no emoji, no face, a neutral supportive
+panel". That needs a state the UI can branch on, so the enum is three-valued.
+
+**D6. [dev] `support: {message, resources[]}` on guardrail responses only.** The
+helpline text has to come from somewhere. It lives in
+`backend/app/safety/crisis_phrases.yaml`, not in the frontend, so it can be
+reviewed and translated without a JS deploy.
+
+**D7. [dev] `face.blink_rate` rides inside `face`.** §5.1 derives blink rate from
+arousal but §6 says `face: {rig params...}`. Sending it with the rig saves a
+second field the client would always need.
+
+**D8. [dev] `done` event carries `sentence_ids[]`.** Feedback (§S8) is per
+prediction, and arc mode creates one prediction per sentence. Without the ids the
+UI could not attach a verdict to the sentence the user is looking at.
+
+**D9. `mode` is accepted on `/analyze` but does not change the analysis.**
+`/analyze` always scores the whole input; the timeline lives in
+`/analyze/stream`. Documented rather than silently ignored: the field is validated
+and can later carry an aggregate-arc response without breaking clients.
+
+**D10. Arc mode persists one row per sentence.** It is the only shape that lets
+`/journal` show a partial mood arc later. Cost: a 40-sentence paragraph writes 40
+rows. Acceptable for SQLite at this scale, and the retention job bounds it.
+
+**D11. Crisis text is not persisted at all.** Not redacted, not stored-with-flag:
+absent. A demo does not need that data, and a 30-day retention promise is weak
+compared to simply not writing the row.
+
+**D12. `thresholds.json` is reported, not applied.** Per-label thresholds decide
+"did this label fire" for evaluation. The API returns calibrated probabilities and
+suppresses *emoji* below `emoji_min_prob` (0.15), because zeroing probabilities
+would make the emotion bars lie about what the model said. `model-info` exposes
+the thresholds so nothing is hidden.
+
+**D13. No `503 model down`.** §6 lists it, but a fallback predictor makes the
+situation unreachable: ONNX problems surface at boot (→ degraded lexicon), not
+mid-request. A request-time failure would be a bug worth a `500`, not a fake
+outage. Documented so the omission is a choice, not an oversight.
+
+**D14. Rate limiting is in-process, and SSE counts as one request.** My own
+review of the plan flagged that 30 req/min collides with a 400 ms debounce: typing
+a paragraph is ~10× the limit. The limit applies per *request* to `/analyze*` and
+`/feedback`; `/analyze/stream` is one request no matter how many sentences it
+emits. `Retry-After` is always set, and `/health`, `/model-info` and `/history`
+are never limited — a monitor must always get an answer.
+
+**D15. Timestamps are UTC, naive in the DB, ISO-8601 + `Z` on the wire.** SQLite
+has no timezone type; storing aware datetimes silently loses the offset and makes
+the retention comparison dialect-dependent.
+
+## ML and mapping
+
+**D16. The baseline is hand-tuned, not fitted — and says so.** `POS_BASE`,
+`POLARITY_SLOPE` and the cue weights in `lexicon_fallback.py` were chosen so that
+plain text lands on neutral above the abstention line and a polarity word plus two
+cues lands above 0.85. That is engineering, not learning. It has one job: be a
+floor and a fallback. Its GoEmotions macro-F1 will be reported honestly when
+`eval/` runs it against the test split.
+
+**D17. Ambiguous cue words were removed, not tuned.** `right` ("right now") and
+`works` ("it works") were approval cues until they beat `joy` on "what a great
+day…". Deleting an ambiguous cue is a correctness fix; reweighting it to win one
+example would be overfitting to the fixture.
+
+**D18. The bundled mini-lexicon exists for boot, not for accuracy.**
+`vaderSentiment` is a hard dependency of B1, but if the wheel is missing the app
+must still start (§3.5 spirit). ~70 words, negation-aware, clearly labelled
+`lexicon_source: "bundled"` in `/health`.
+
+**D19. Explanation on the fallback path is a decomposition, not attribution.**
+It reports exactly which lexicon hit produced the top label's probability. It is
+*not* integrated gradients and is not described as such anywhere in the UI copy
+or the API.
+
+**D20. [dev] Integrated gradients need the float torch checkpoint.** int8 ONNX
+graphs have no usable gradients. `explainer.available()` returns False when
+`training/artifacts/torch/` is absent, and `/model-info` reports
+`explanation_available: false`. The alternative — approximating IG with finite
+differences on the quantized graph — would produce numbers that look like
+attributions and are not.
+
+**D21. Emoji suppression threshold (0.15) is lower than the abstention threshold
+(0.35).** Abstention is about the *face* and the message; the emoji rule only
+prevents a 0.02 emotion from getting a glyph. Both are settings, both are reported
+by `/model-info`.
+
+**D22. Emoji rationale lives on the primary entry only.** The rationale justifies
+*the pick*; attaching copies to both alternates tripled the review surface for no
+information.
+
+**D23. `emotions_to_face.yaml` holds archetype parameters only.** The modulation
+coefficients (0.35 valence, 0.30/0.20 arousal) are behaviour of the renderer and
+live in `mapping/face.py`, where they are unit-tested against the rig contract.
+
+## Testing and evaluation
+
+**D24. The golden set is a tripwire, not a benchmark.** 40 hand-written
+sentences with an `accept` list, currently 38/40 with B1. It is labelled as a
+pipeline-regression check in both the README and the script's docstring, because a
+curated 40-example accuracy is exactly the number that gets misquoted as model
+quality.
+
+**D25. Tests use stubs for the composition rules.** Asserting that "an
+unconfident model produces `state: uncertain`" should not depend on the lexicon's
+numbers. `StubPredictor` supplies the probabilities; the lexicon gets its own
+separate sanity tests for direction and shape.
+
+**D26. One guardrail test asserts a known false positive.** "our documentary is
+about suicide prevention" fires. Keeping it as a green test makes the limitation
+visible in CI instead of being discovered by a user; the mitigation is the tone of
+the panel, not a smarter matcher.

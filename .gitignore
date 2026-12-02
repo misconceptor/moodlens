@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local state
+*.db
+*.sqlite3
+.env
+
+# Model artifacts (large, produced by training/, fetched in CI)
+training/artifacts/*.onnx
+training/artifacts/*.json
+training/artifacts/torch/
+!training/artifacts/.gitkeep
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Eval outputs
+eval/reports/

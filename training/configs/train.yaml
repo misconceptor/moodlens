@@ -1,0 +1,55 @@
+# Training configuration (spec §3.3). Every value here is a decision that must be
+# reproducible: the eval report quotes this file, not a memory of it.
+version: "1.0.0"
+
+backbone: distilroberta-base
+max_len: 128
+seed: 42
+
+data:
+  dataset: goemotions
+  config: simplified          # 27 emotions + neutral
+  label_source: app/mapping/labels.py::EMOTIONS   # order is part of the contract
+  dev_split: validation
+  test_split: test
+  # Weak supervision for Head B: aggregate NRC-VAD over the example's tokens.
+  vad_lexicon: nrc_vad
+  vad_aggregation: mean_over_known_tokens
+
+optim:
+  lr: 2.0e-5
+  optimizer: adamw
+  epochs: 3
+  batch_size: 16
+  weight_decay: 0.01
+  warmup_ratio: 0.10
+  scheduler: linear
+  grad_clip: 1.0
+
+loss:
+  head_a: bce_with_logits
+  pos_weight: inverse_frequency      # per label, from the train split
+  head_b: smooth_l1
+  head_b_weight: 0.30
+
+selection:
+  head_a: dev_macro_f1
+  head_b: dev_pearson_r
+  # Both are reported; the checkpoint must not be chosen on one and reported on
+  # the other.
+
+calibration:
+  thresholds: per_label_max_f1_on_dev
+  temperature: single_scalar_on_dev
+  report: ece_before_after
+
+export:
+  format: onnx
+  quantization: dynamic_int8
+  opset: 17
+  parity_max_abs_delta: 0.01
+  also_save_torch_checkpoint: true   # required by ml/explainer.py
+
+report:
+  metrics: [macro_f1, micro_f1, ece, p50_ms, p95_ms, p99_ms, model_size_mb]
+  baselines: [b1_vader, b2_tfidf_logreg, b3_transformer, b3_transformer_plus_vad]

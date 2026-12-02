@@ -1,0 +1,116 @@
+# Emotion -> face rig. DATA, versioned in git, unit-tested (7 archetypes x 12
+# rig params, all values in [-1, 1]). The 27 label probabilities are collapsed
+# onto these 7 archetypes in app/mapping/labels.py (EMOTION_TO_ARCHETYPE), then
+# blended and modulated by valence/arousal in app/mapping/face.py.
+#
+# Sign conventions, shared with the React renderer:
+#   +mouth_corner = corners up (smile)      -mouth_corner = corners down
+#   +brow_angle   = inner brow pulled down (angry)  -brow_angle = inner up (sad)
+#   +head_tilt    = tilt to the viewer's right
+version: "1.0.0"
+
+archetypes:
+  - name: joy
+    params:
+      brow_inner_raise: 0.20
+      brow_outer_raise: 0.15
+      brow_angle: 0.00
+      eye_open: 0.10
+      eye_squint: 0.45
+      pupil_scale: 0.15
+      mouth_corner: 0.90
+      mouth_open: 0.45
+      mouth_width: 0.60
+      lip_press: -0.60
+      cheek_raise: 0.80
+      head_tilt: 0.05
+
+  - name: sadness
+    params:
+      brow_inner_raise: 0.55
+      brow_outer_raise: -0.10
+      brow_angle: -0.35
+      eye_open: -0.35
+      eye_squint: 0.10
+      pupil_scale: -0.10
+      mouth_corner: -0.75
+      mouth_open: -0.10
+      mouth_width: -0.35
+      lip_press: 0.20
+      cheek_raise: -0.30
+      head_tilt: 0.15
+
+  - name: anger
+    params:
+      brow_inner_raise: -0.60
+      brow_outer_raise: -0.20
+      brow_angle: 0.70
+      eye_open: 0.35
+      eye_squint: 0.50
+      pupil_scale: -0.30
+      mouth_corner: -0.60
+      mouth_open: 0.25
+      mouth_width: -0.20
+      lip_press: 0.80
+      cheek_raise: -0.20
+      head_tilt: -0.05
+
+  - name: fear
+    params:
+      brow_inner_raise: 0.70
+      brow_outer_raise: 0.40
+      brow_angle: 0.15
+      eye_open: 0.85
+      eye_squint: -0.20
+      pupil_scale: 0.50
+      mouth_corner: -0.40
+      mouth_open: 0.60
+      mouth_width: -0.50
+      lip_press: -0.20
+      cheek_raise: -0.10
+      head_tilt: 0.20
+
+  - name: surprise
+    params:
+      brow_inner_raise: 0.65
+      brow_outer_raise: 0.65
+      brow_angle: 0.00
+      eye_open: 0.90
+      eye_squint: -0.30
+      pupil_scale: 0.35
+      mouth_corner: 0.10
+      mouth_open: 0.80
+      mouth_width: -0.30
+      lip_press: -0.70
+      cheek_raise: 0.10
+      head_tilt: -0.10
+
+  - name: disgust
+    params:
+      brow_inner_raise: -0.30
+      brow_outer_raise: -0.40
+      brow_angle: 0.45
+      eye_open: -0.45
+      eye_squint: 0.70
+      pupil_scale: -0.35
+      mouth_corner: -0.55
+      mouth_open: 0.15
+      mouth_width: -0.55
+      lip_press: 0.55
+      cheek_raise: 0.25
+      head_tilt: -0.25
+
+  - name: neutral
+    params:
+      brow_inner_raise: 0.00
+      brow_outer_raise: 0.00
+      brow_angle: 0.00
+      eye_open: 0.00
+      eye_squint: 0.00
+      pupil_scale: 0.00
+      mouth_corner: 0.00
+      mouth_open: 0.00
+      mouth_width: 0.00
+      lip_press: 0.00
+      cheek_raise: 0.00
+      head_tilt: 0.00

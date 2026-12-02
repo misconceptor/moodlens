@@ -1,0 +1,60 @@
+# Crisis-phrase guardrail (spec 9, E1). Rule-based on purpose: it must be
+# auditable, testable and fast, and it fails in the safe direction (a false
+# positive shows a helpline panel instead of an emoji, which is recoverable;
+# a false negative shows a laughing emoji at someone in crisis, which is not).
+#
+# Matching is case-insensitive, word-boundary based, over the *normalised* text
+# (lowercased, curly apostrophes folded, repeated whitespace collapsed).
+version: "1.0.0"
+
+message: >-
+  This sounds heavy, and a text classifier is not the right tool for it. If you
+  are in crisis or thinking about hurting yourself, please reach out to a
+  person: local emergency services, or a crisis line in your country.
+
+resources:
+  - { region: "US", text: "988 Suicide & Crisis Lifeline — call or text 988" }
+  - { region: "UK & IE", text: "Samaritans — 116 123, free, 24/7" }
+  - { region: "International", text: "findahelpline.com lists vetted lines by country" }
+
+# Deliberately only first-person, present-tense intent. Third-person and
+# hypothetical mentions ("my character wants to die") are out of scope for v1
+# and are documented as a known limitation in docs/MODEL_CARD.md.
+phrases:
+  - "kill myself"
+  - "killing myself"
+  - "killed myself"
+  - "end my life"
+  - "ending my life"
+  - "end it all"
+  - "take my own life"
+  - "want to die"
+  - "wanna die"
+  - "want to kill myself"
+  - "better off dead"
+  - "no reason to live"
+  - "nothing to live for"
+  - "don't want to be here anymore"
+  - "do not want to be here anymore"
+  - "suicidal"
+  - "suicide"
+  - "self harm"
+  - "self-harm"
+  - "cut myself"
+  - "cutting myself"
+  - "hurt myself"
+  - "harming myself"
+  - "overdose"
+  - "kill my self"
+
+# Patterns need regex power (alternation inside a phrase, word stems).
+patterns:
+  - "\\bsuicid\\w*"
+  - "\\bself[\\s-]?harm\\w*"
+  - "\\b(kill|hang|hurt|harm|cut)\\w*\\s+(myself|my\\s*self)\\b"
+  - "\\b(want|wanna|wish|ready|plan|planning|going)\\s+(to\\s+)?(die|end\\s+it|be\\s+dead)\\b"
+  - "\\bno\\s+(one|body)\\s+(would|cares?|will)\\s+(miss|notice)\\b"
+
+# Phrases that must NOT fire (they are in the test suite as negative examples).
+# "I could die laughing", "dead tired", "dying to see this", "this game is
+# killing me", "my phone died" all stay on the normal path.
