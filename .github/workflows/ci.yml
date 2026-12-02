@@ -19,11 +19,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Lint
-        run: ruff check backend
+        run: ruff check backend eval training
       - name: Test
         run: pytest --cov=app --cov-report=term-missing
         env:
           MOODLENS_DATABASE_URL: sqlite://
+      - name: Data pipeline smoke test
+        # Downloads the official GoEmotions TSVs and runs the whole W2 path on a
+        # 500-row slice. This is what catches a parser break, not the metrics —
+        # the numbers in the report come from the full split, run by hand.
+        run: |
+          python training/prepare_data.py --limit 500
+          python training/baselines.py --limit 500 --no-save
       - name: Golden-set regression gate
         # Fails when top-1 agreement on the held-out fixture drops more than
         # 2 points below the recorded baseline (spec 11). Today the fixture runs

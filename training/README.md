@@ -42,15 +42,33 @@ epochs, batch 16, max_len 128, seed 42, 10% linear warmup, weight decay 0.01,
 `BCEWithLogitsLoss` with `pos_weight` from inverse label frequency, plus
 `SmoothL1 * 0.3` on the valence/arousal head.
 
-## Scripts to write (in order)
+## Scripts
 
-1. `prepare_data.py` — GoEmotions download, label matrix, NRC-VAD aggregation
-2. `train.py` — two-head model, dev macro-F1 + Pearson r selection
-3. `calibrate.py` — per-label thresholds (max F1 on dev), temperature scaling,
-   ECE before/after
-4. `export_onnx.py` — dynamic int8 quantization, parity check against torch
-   (max |Δprob| ≤ 1e-2), also writes `torch/` for the explainer
-5. `evaluate.py` — GoEmotions test metrics, B1/B2/B3 comparison table, bias probe
+| Script | State |
+|---|---|
+| `prepare_data.py` | **done** — downloads the official split, detects the TSV layout, writes JSONL + `stats.json` (per-label counts → `pos_weight`) |
+| `baselines.py` | **done** — B2 (tf-idf + 28 logistic regressions), dev-tuned thresholds, metrics, artifact |
+| `train.py` | not yet — W3 (two-head distilroberta) |
+| `calibrate.py` | not yet — W3 (per-label thresholds, temperature scaling, ECE before/after) |
+| `export_onnx.py` | not yet — W4 (dynamic int8, parity check, `torch/` for the explainer) |
+| `evaluate.py` | **partly** — `eval/evaluate.py` compares B1 vs B2; B3 rows arrive in W4 |
 
-`eval/golden_set.py` already supports `--artifacts PATH`, so the regression gate
-will use the transformer automatically once `artifacts/model.onnx` exists.
+```bash
+python training/prepare_data.py     # ~7 MB download, 30 s
+python training/baselines.py        # ~3 min on 4 cores, writes 12 MB joblib
+python eval/evaluate.py             # writes eval/reports/baselines.{md,json}
+```
+
+Data lives in `training/data/` and fitted baselines in
+`training/artifacts/b2/`; both are gitignored and rebuilt by the commands above.
+The small JSON/MD reports *are* committed, because the README quotes them.
+
+## Current numbers (official GoEmotions split)
+
+| baseline | macro-F1 | micro-F1 | ECE | p95 | size |
+|---|---|---|---|---|---|
+| B1 lexicon | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
+| B2 tf-idf + LR | **0.449** | **0.523** | **0.054** | 4.2 ms | 12.4 MB |
+
+B3 has to clear 0.449 macro-F1 *with dev-tuned thresholds* to be worth shipping, and
+should do it at ≤120 ms p95 on 4 vCPU while being small enough to bake into the image.

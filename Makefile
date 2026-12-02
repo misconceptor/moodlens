@@ -23,12 +23,21 @@ dev: ## run the API with reload
 test: ## run the test suite
 	$(PY) -m pytest
 
+data: ## download GoEmotions and build training/data/*.jsonl
+	$(PY) training/prepare_data.py
+
+baseline: data ## fit B2 (tf-idf + logreg), tune thresholds on dev
+	$(PY) training/baselines.py
+
+eval: baseline ## write eval/reports/baselines.{md,json}
+	$(PY) eval/evaluate.py
+
 lint: ## ruff check
-	.venv/bin/ruff check backend
+	.venv/bin/ruff check backend eval training
 
 fmt: ## ruff format + fix
-	.venv/bin/ruff check --fix backend
-	.venv/bin/ruff format backend
+	.venv/bin/ruff check --fix backend eval training
+	.venv/bin/ruff format backend eval training
 
 docker-build: ## build the image
 	docker build -f docker/Dockerfile -t moodlens:dev .

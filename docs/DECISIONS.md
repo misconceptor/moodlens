@@ -150,3 +150,38 @@ separate sanity tests for direction and shape.
 about suicide prevention" fires. Keeping it as a green test makes the limitation
 visible in CI instead of being discovered by a user; the mitigation is the tone of
 the panel, not a smarter matcher.
+
+## Data pipeline and baselines (W2)
+
+**D28. The GoEmotions TSVs are downloaded directly, not through `datasets`.**
+`data/{train,dev,test}.tsv` *are* the official split, weigh 7 MB, and keep pyarrow
+out of the image. `--source hf` exists for the Hub route. The label order is read
+from the download's own `emotions.txt` and mapped **by name** onto `EMOTIONS`; a
+silent order mismatch would quietly corrupt every number downstream, so a mismatch
+is a hard exit.
+
+**D29. The parser detects the layout instead of assuming one.**
+`data/*.tsv` turned out to be **pre-aggregated** (`text \t label_ids \t comment_id`)
+— majority voting already applied upstream — while the raw annotated dump is
+per-rater (`text \t id \t rater \t rater \t rater`). The two are distinguished by
+whether the second column is digit/commas, and `--min-agreement` is documented as
+applying only to the per-rater layout. This was found by the parser failing loudly
+on `'eebbqej'`, not by reading documentation.
+
+**D30. One metrics module, and thresholds are tuned on dev only.**
+B1 and B2 are measured by `eval/metrics.py` — same matrices, same F1 definition,
+same ECE binning, same threshold grid. Tuning on test would have added roughly
++0.15 macro-F1 to B1's headline for free; that is the kind of free that makes a
+report worthless.
+
+**D31. B2 is reported but does not serve.** It beats B1 by +0.131 macro-F1, but
+spec §3.5 makes the lexicon the degradation floor, and a second tokenisation path
+plus a 12 MB pickle buys nothing that the W3 transformer will not replace. The
+report says this explicitly so "we built it and did not ship it" is a decision, not
+an omission.
+
+**D32. VAD supervision falls back to per-emotion priors.** NRC-VAD needs a licence
+acceptance that cannot be automated, so `prepare_data.py` takes `--vad-lexicon`
+and otherwise averages a hand-written (valence, arousal) point per emotion. The
+JSONL records `vad_source` per example so no later head-B metric can be reported
+without knowing which supervision produced it.

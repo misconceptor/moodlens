@@ -1,7 +1,7 @@
 # Model card — MoodLens
 
-**Version:** `vader-baseline-b1` (serving today) / `distilroberta-goemotions-v1`
-(trained, not yet shipped)
+**Version:** `vader-baseline-b1` (serving today) · `b2-tfidf-lr-v1` (reference
+baseline) · `distilroberta-goemotions-v1` (planned, W3–W4)
 **Last updated:** 2026-12-02
 **Owner:** single maintainer, portfolio project
 
@@ -63,17 +63,36 @@ What actually serves requests today.
 
 ### Measured behaviour
 
-| Test | Result |
-|---|---|
-| Golden set, 40 curated sentences, top-1 with `accept` list | 38/40 (**95.0%**) |
-| GoEmotions test split macro-F1 | **not measured yet** |
-| ECE | not applicable (not calibrated in any meaningful sense) |
+| Test | B1 lexicon (serving) | B2 tf-idf + LR |
+|---|---|---|
+| GoEmotions test macro-F1 (dev-tuned thresholds) | **0.318** | **0.449** |
+| GoEmotions test micro-F1 | 0.373 | 0.523 |
+| ECE (15 bins, mean over labels) | 0.250 | 0.054 |
+| p95 latency per example | 0.1 ms | 4.2 ms |
+| artifact size | 0 MB (in the image) | 12.4 MB |
+| Golden set, 40 curated sentences, top-1 | 38/40 (95.0%) | not run |
 
-The 95% is **not** a quality claim. The fixture is 40 sentences written by the
-same person who wrote the cue lexicon; it exists to catch pipeline regressions,
-and it is labelled that way in `README.md`, `eval/golden_set.py` and D24 of
-`docs/DECISIONS.md`. The honest expectation for B1 on GoEmotions is macro-F1 in
-the 0.25–0.35 range, which is why a transformer is the point of the project.
+Full per-label table: [`eval/reports/baselines.md`](../eval/reports/baselines.md).
+
+Three honest notes:
+
+1. The earlier version of this card predicted "macro-F1 in the 0.25–0.35 range" for
+   B1 before measuring anything. The measured value is **0.318** — the prediction
+   held, which is worth saying out loud precisely because it usually does not.
+2. The golden-set 95% is **not** a quality claim: 40 sentences written by the same
+   person who wrote the cue lexicon. It guards the pipeline, nothing more.
+3. ECE 0.250 vs 0.054 is the finding that matters for the product. The lexicon's
+   scores *look* like probabilities and are not, which is why abstention exists and
+   why no calibration claim is ever attached to the fallback path.
+
+### Why B2 is built but not serving
+
+B2 is measurably better than B1 on every metric, yet the runtime fallback stays B1
+by design (§3.5: *the lexicon* is the degradation floor). Serving B2 would mean a
+12 MB pickle loaded at boot and a second code path for tokenisation; the transformer
+that lands in W3/W4 replaces both. B2's job was to establish what "learned from
+data" is worth on this task before spending GPU-free CPU on a transformer — the
+answer is +0.131 macro-F1, which also sets the bar B3 has to clear.
 
 ### Observed failure modes (from the golden set and manual probing)
 

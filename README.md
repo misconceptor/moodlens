@@ -23,12 +23,13 @@ finished product. Being precise about what exists:
 | Crisis guardrail + supportive panel | **working** |
 | SQLite store, session history, 30-day retention job, feedback | **working** |
 | Token-attribution explanations | **working on the lexicon path** (exact decomposition) |
-| B1 baseline (VADER → 28 labels) | **working**, also the runtime fallback |
-| B2 (TF-IDF + logreg) | not yet — week 2 of the plan |
+| B1 baseline (VADER → 28 labels) | **working**, also the runtime fallback — macro-F1 **0.318** on GoEmotions test |
+| B2 (TF-IDF + logreg) | **working** — macro-F1 **0.449** (tuned) / micro-F1 0.523, ECE 0.054 |
+| GoEmotions data pipeline | **working** — official splits, 43,410 / 5,426 / 5,427 |
 | B3 transformer (GoEmotions), ONNX export, temperature scaling | not yet — weeks 3–4 |
 | Integrated gradients | implemented, needs the float torch checkpoint to run |
-| Frontend (React/Vite) | not yet |
-| Eval report, human study | not yet — week 8 |
+| Frontend (React/Vite) | working: Studio, Arc, Journal, About |
+| Eval report, human study | baselines done (`eval/reports/`); human study not yet — week 8 |
 
 Because the ONNX artifacts do not exist yet, the app currently serves **B1 and
 says so everywhere**: `/health` returns `status: "degraded"`, `model_loaded:
@@ -42,7 +43,7 @@ from spec §3.5 doing its job, not a bug.
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 112 tests
+make test         # 129 tests
 ```
 
 Without `make`:
@@ -124,12 +125,42 @@ backend/app/
     emotions_to_face.yaml   7 archetypes x 12 rig params
   safety/                 crisis-phrase guardrail + YAML rules
   store/                  SQLAlchemy models + repository
-backend/tests/            112 tests: mapping data, guardrail, baseline, composition, HTTP, store
-eval/golden_set.py        regression gate used by CI
-training/                 artifacts contract + hyperparameters (no trainer yet)
+backend/tests/            129 tests: mapping, guardrail, composition, HTTP, store, W2 pipeline
+training/
+  prepare_data.py         GoEmotions -> training/data/{split}.jsonl + stats.json
+  baselines.py            B2: tf-idf + 28 logistic regressions, dev-tuned thresholds
+  configs/train.yaml      hyperparameters for the W3/W4 transformer
+eval/
+  metrics.py              shared multilabel metrics (F1, ECE, threshold tuning)
+  evaluate.py             B1 vs B2 comparison -> eval/reports/baselines.{md,json}
+  golden_set.py           regression gate used by CI
 docs/                     MODEL_CARD.md, DECISIONS.md
 docker/                   Dockerfile, docker-compose.yml
 ```
+
+---
+
+## Baselines
+
+Spec §3.4 wants the baselines reported, not just built. Measured on the official
+GoEmotions test split (5,427 examples), thresholds tuned on dev only:
+
+| baseline | macro-F1 | micro-F1 | ECE | p95 latency | size |
+|---|---|---|---|---|---|
+| B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
+| B2 tf-idf + logreg | **0.449** | **0.523** | **0.054** | 4.2 ms | 12.4 MB |
+
+Reproduce with `make eval`; the numbers, per-label table and interpretation live
+in [`eval/reports/baselines.md`](eval/reports/baselines.md).
+
+Two findings worth keeping in mind when B3 lands:
+
+1. **Tuned thresholds are doing real work for B1** (+0.157 macro-F1 over the 0.5
+   cut). Any transformer must be compared against B2's *tuned* row, not its 0.5
+   row, or the improvement will be overstated.
+2. **B1's probabilities are not probabilities** (ECE 0.250 vs 0.054). That is the
+   measured justification for the abstention state and for never claiming
+   calibration on the fallback path.
 
 ---
 
@@ -169,13 +200,14 @@ everything else:
 
 ## Roadmap (from `info.md` §12)
 
-- **W2** B2 baseline (TF-IDF + logreg), label thresholds, GoEmotions pipeline
+- **W1** ✅ repo, CI, FastAPI skeleton, `/health`, Docker, GoEmotions downloaded
+- **W2** ✅ B1 + B2 with metrics, data pipeline, dev-tuned label thresholds
 - **W3** transformer Head A, dev macro-F1, temperature scaling
 - **W4** Head B (valence/arousal aux), ONNX int8 export, latency measurement
-- **W5** React frontend: `/studio` with the SVG face and live debounced analysis
-- **W6** `/arc`, `/journal`, weekly aggregate
-- **W7** explanation heatmap, accessibility pass, feedback loop
-- **W8** eval report, human study, model card numbers
+- **W5** explanation heatmap on the real model, accessibility pass
+- **W6** journal aggregate polish, weekly summary from real sessions
+- **W7** feedback loop, bias probe across register/dialect
+- **W8** eval report with B3, human study, model card numbers, demo video
 
 ## License
 

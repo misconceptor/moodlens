@@ -1,0 +1,792 @@
+{
+  "B1": {
+    "name": "B1 lexicon (VADER + cues)",
+    "notes": "no training, ships in the image",
+    "thresholds": {
+      "admiration": 0.59,
+      "amusement": 0.8,
+      "anger": 0.58,
+      "annoyance": 0.53,
+      "approval": 0.38,
+      "caring": 0.84,
+      "confusion": 0.56,
+      "curiosity": 0.31,
+      "desire": 0.82,
+      "disappointment": 0.47,
+      "disapproval": 0.3,
+      "disgust": 0.87,
+      "embarrassment": 0.85,
+      "excitement": 0.85,
+      "fear": 0.79,
+      "gratitude": 0.81,
+      "grief": 0.89,
+      "joy": 0.85,
+      "love": 0.8,
+      "nervousness": 0.81,
+      "optimism": 0.85,
+      "pride": 0.92,
+      "realization": 0.59,
+      "relief": 0.88,
+      "remorse": 0.77,
+      "sadness": 0.77,
+      "surprise": 0.47,
+      "neutral": 0.31
+    },
+    "threshold_std": 0.197,
+    "test_tuned": {
+      "macro_f1": 0.31750391714902737,
+      "micro_f1": 0.37313272434175176,
+      "precision_micro": 0.2827131341096002,
+      "recall_micro": 0.5485858745457418,
+      "per_label": {
+        "admiration": {
+          "precision": 0.2635,
+          "recall": 0.6111,
+          "f1": 0.3682,
+          "support": 504
+        },
+        "amusement": {
+          "precision": 0.7596,
+          "recall": 0.5985,
+          "f1": 0.6695,
+          "support": 264
+        },
+        "anger": {
+          "precision": 0.1657,
+          "recall": 0.4343,
+          "f1": 0.2399,
+          "support": 198
+        },
+        "annoyance": {
+          "precision": 0.1689,
+          "recall": 0.3563,
+          "f1": 0.2291,
+          "support": 320
+        },
+        "approval": {
+          "precision": 0.0944,
+          "recall": 0.6382,
+          "f1": 0.1645,
+          "support": 351
+        },
+        "caring": {
+          "precision": 0.2162,
+          "recall": 0.0593,
+          "f1": 0.093,
+          "support": 135
+        },
+        "confusion": {
+          "precision": 0.6667,
+          "recall": 0.0915,
+          "f1": 0.1609,
+          "support": 153
+        },
+        "curiosity": {
+          "precision": 0.174,
+          "recall": 0.25,
+          "f1": 0.2052,
+          "support": 284
+        },
+        "desire": {
+          "precision": 0.284,
+          "recall": 0.2771,
+          "f1": 0.2805,
+          "support": 83
+        },
+        "disappointment": {
+          "precision": 0.0768,
+          "recall": 0.4503,
+          "f1": 0.1313,
+          "support": 151
+        },
+        "disapproval": {
+          "precision": 0.0938,
+          "recall": 0.5356,
+          "f1": 0.1596,
+          "support": 267
+        },
+        "disgust": {
+          "precision": 0.7826,
+          "recall": 0.1463,
+          "f1": 0.2466,
+          "support": 123
+        },
+        "embarrassment": {
+          "precision": 0.4,
+          "recall": 0.1081,
+          "f1": 0.1702,
+          "support": 37
+        },
+        "excitement": {
+          "precision": 0.6667,
+          "recall": 0.1942,
+          "f1": 0.3008,
+          "support": 103
+        },
+        "fear": {
+          "precision": 0.6538,
+          "recall": 0.2179,
+          "f1": 0.3269,
+          "support": 78
+        },
+        "gratitude": {
+          "precision": 0.9283,
+          "recall": 0.7727,
+          "f1": 0.8434,
+          "support": 352
+        },
+        "grief": {
+          "precision": 0.2727,
+          "recall": 0.5,
+          "f1": 0.3529,
+          "support": 6
+        },
+        "joy": {
+          "precision": 0.3365,
+          "recall": 0.4348,
+          "f1": 0.3794,
+          "support": 161
+        },
+        "love": {
+          "precision": 0.7256,
+          "recall": 0.6555,
+          "f1": 0.6887,
+          "support": 238
+        },
+        "nervousness": {
+          "precision": 0.3846,
+          "recall": 0.2174,
+          "f1": 0.2778,
+          "support": 23
+        },
+        "optimism": {
+          "precision": 0.6095,
+          "recall": 0.3441,
+          "f1": 0.4399,
+          "support": 186
+        },
+        "pride": {
+          "precision": 0.4167,
+          "recall": 0.3125,
+          "f1": 0.3571,
+          "support": 16
+        },
+        "realization": {
+          "precision": 0.4286,
+          "recall": 0.0828,
+          "f1": 0.1387,
+          "support": 145
+        },
+        "relief": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 11
+        },
+        "remorse": {
+          "precision": 0.3509,
+          "recall": 0.3571,
+          "f1": 0.354,
+          "support": 56
+        },
+        "sadness": {
+          "precision": 0.5172,
+          "recall": 0.2885,
+          "f1": 0.3704,
+          "support": 156
+        },
+        "surprise": {
+          "precision": 0.3905,
+          "recall": 0.2908,
+          "f1": 0.3333,
+          "support": 141
+        },
+        "neutral": {
+          "precision": 0.4764,
+          "recall": 0.8411,
+          "f1": 0.6083,
+          "support": 1787
+        }
+      }
+    },
+    "test_at_0.5": {
+      "macro_f1": 0.16080224140025873,
+      "micro_f1": 0.1934284620851785,
+      "precision_micro": 0.1169470796284666,
+      "recall_micro": 0.5590140622531206,
+      "per_label": {
+        "admiration": {
+          "precision": 0.2404,
+          "recall": 0.756,
+          "f1": 0.3648,
+          "support": 504
+        },
+        "amusement": {
+          "precision": 0.1312,
+          "recall": 0.8371,
+          "f1": 0.2269,
+          "support": 264
+        },
+        "anger": {
+          "precision": 0.1393,
+          "recall": 0.5606,
+          "f1": 0.2231,
+          "support": 198
+        },
+        "annoyance": {
+          "precision": 0.165,
+          "recall": 0.4062,
+          "f1": 0.2347,
+          "support": 320
+        },
+        "approval": {
+          "precision": 0.0973,
+          "recall": 0.4701,
+          "f1": 0.1612,
+          "support": 351
+        },
+        "caring": {
+          "precision": 0.0391,
+          "recall": 0.4593,
+          "f1": 0.0721,
+          "support": 135
+        },
+        "confusion": {
+          "precision": 0.5833,
+          "recall": 0.0915,
+          "f1": 0.1582,
+          "support": 153
+        },
+        "curiosity": {
+          "precision": 0.3,
+          "recall": 0.0739,
+          "f1": 0.1186,
+          "support": 284
+        },
+        "desire": {
+          "precision": 0.032,
+          "recall": 0.6386,
+          "f1": 0.0609,
+          "support": 83
+        },
+        "disappointment": {
+          "precision": 0.0807,
+          "recall": 0.4172,
+          "f1": 0.1352,
+          "support": 151
+        },
+        "disapproval": {
+          "precision": 0.1057,
+          "recall": 0.3446,
+          "f1": 0.1618,
+          "support": 267
+        },
+        "disgust": {
+          "precision": 0.0945,
+          "recall": 0.6016,
+          "f1": 0.1634,
+          "support": 123
+        },
+        "embarrassment": {
+          "precision": 0.0217,
+          "recall": 0.4595,
+          "f1": 0.0414,
+          "support": 37
+        },
+        "excitement": {
+          "precision": 0.0412,
+          "recall": 0.6311,
+          "f1": 0.0773,
+          "support": 103
+        },
+        "fear": {
+          "precision": 0.0638,
+          "recall": 0.641,
+          "f1": 0.116,
+          "support": 78
+        },
+        "gratitude": {
+          "precision": 0.1973,
+          "recall": 0.9403,
+          "f1": 0.3261,
+          "support": 352
+        },
+        "grief": {
+          "precision": 0.0052,
+          "recall": 0.6667,
+          "f1": 0.0103,
+          "support": 6
+        },
+        "joy": {
+          "precision": 0.0849,
+          "recall": 0.8509,
+          "f1": 0.1544,
+          "support": 161
+        },
+        "love": {
+          "precision": 0.1247,
+          "recall": 0.8403,
+          "f1": 0.2172,
+          "support": 238
+        },
+        "nervousness": {
+          "precision": 0.0166,
+          "recall": 0.5652,
+          "f1": 0.0323,
+          "support": 23
+        },
+        "optimism": {
+          "precision": 0.0746,
+          "recall": 0.6452,
+          "f1": 0.1338,
+          "support": 186
+        },
+        "pride": {
+          "precision": 0.0063,
+          "recall": 0.625,
+          "f1": 0.0126,
+          "support": 16
+        },
+        "realization": {
+          "precision": 0.2449,
+          "recall": 0.0828,
+          "f1": 0.1237,
+          "support": 145
+        },
+        "relief": {
+          "precision": 0.0038,
+          "recall": 0.5455,
+          "f1": 0.0076,
+          "support": 11
+        },
+        "remorse": {
+          "precision": 0.0453,
+          "recall": 0.6607,
+          "f1": 0.0848,
+          "support": 56
+        },
+        "sadness": {
+          "precision": 0.1061,
+          "recall": 0.5449,
+          "f1": 0.1776,
+          "support": 156
+        },
+        "surprise": {
+          "precision": 0.402,
+          "recall": 0.2908,
+          "f1": 0.3374,
+          "support": 141
+        },
+        "neutral": {
+          "precision": 0.5658,
+          "recall": 0.5725,
+          "f1": 0.5691,
+          "support": 1787
+        }
+      }
+    },
+    "ece_test": 0.2498,
+    "latency": {
+      "p50_ms": 0.08,
+      "p95_ms": 0.12,
+      "p99_ms": 0.14,
+      "examples": 400
+    },
+    "size_mb": 0.0
+  },
+  "B2": {
+    "name": "B2 tf-idf + logreg",
+    "notes": "word 1-2 grams, 28 binary LR",
+    "thresholds": {
+      "admiration": 0.62,
+      "amusement": 0.42,
+      "anger": 0.56,
+      "annoyance": 0.36,
+      "approval": 0.45,
+      "caring": 0.6,
+      "confusion": 0.62,
+      "curiosity": 0.71,
+      "desire": 0.7,
+      "disappointment": 0.53,
+      "disapproval": 0.39,
+      "disgust": 0.69,
+      "embarrassment": 0.4,
+      "excitement": 0.51,
+      "fear": 0.57,
+      "gratitude": 0.65,
+      "grief": 0.37,
+      "joy": 0.61,
+      "love": 0.63,
+      "nervousness": 0.76,
+      "optimism": 0.62,
+      "pride": 0.61,
+      "realization": 0.76,
+      "relief": 0.42,
+      "remorse": 0.45,
+      "sadness": 0.7,
+      "surprise": 0.61,
+      "neutral": 0.39
+    },
+    "threshold_std": 0.122,
+    "test_tuned": {
+      "macro_f1": 0.4492418622647775,
+      "micro_f1": 0.5228810720268007,
+      "precision_micro": 0.4539320614239181,
+      "recall_micro": 0.6165270974877548,
+      "per_label": {
+        "admiration": {
+          "precision": 0.613,
+          "recall": 0.6349,
+          "f1": 0.6238,
+          "support": 504
+        },
+        "amusement": {
+          "precision": 0.7069,
+          "recall": 0.8864,
+          "f1": 0.7866,
+          "support": 264
+        },
+        "anger": {
+          "precision": 0.3964,
+          "recall": 0.4444,
+          "f1": 0.419,
+          "support": 198
+        },
+        "annoyance": {
+          "precision": 0.2043,
+          "recall": 0.5,
+          "f1": 0.2901,
+          "support": 320
+        },
+        "approval": {
+          "precision": 0.2121,
+          "recall": 0.3903,
+          "f1": 0.2748,
+          "support": 351
+        },
+        "caring": {
+          "precision": 0.2367,
+          "recall": 0.2963,
+          "f1": 0.2632,
+          "support": 135
+        },
+        "confusion": {
+          "precision": 0.352,
+          "recall": 0.451,
+          "f1": 0.3954,
+          "support": 153
+        },
+        "curiosity": {
+          "precision": 0.4145,
+          "recall": 0.3415,
+          "f1": 0.3745,
+          "support": 284
+        },
+        "desire": {
+          "precision": 0.4426,
+          "recall": 0.3253,
+          "f1": 0.375,
+          "support": 83
+        },
+        "disappointment": {
+          "precision": 0.2208,
+          "recall": 0.2252,
+          "f1": 0.223,
+          "support": 151
+        },
+        "disapproval": {
+          "precision": 0.2206,
+          "recall": 0.5056,
+          "f1": 0.3072,
+          "support": 267
+        },
+        "disgust": {
+          "precision": 0.5484,
+          "recall": 0.4146,
+          "f1": 0.4722,
+          "support": 123
+        },
+        "embarrassment": {
+          "precision": 0.3158,
+          "recall": 0.3243,
+          "f1": 0.32,
+          "support": 37
+        },
+        "excitement": {
+          "precision": 0.2575,
+          "recall": 0.4175,
+          "f1": 0.3185,
+          "support": 103
+        },
+        "fear": {
+          "precision": 0.642,
+          "recall": 0.6667,
+          "f1": 0.6541,
+          "support": 78
+        },
+        "gratitude": {
+          "precision": 0.913,
+          "recall": 0.8949,
+          "f1": 0.9039,
+          "support": 352
+        },
+        "grief": {
+          "precision": 0.4286,
+          "recall": 0.5,
+          "f1": 0.4615,
+          "support": 6
+        },
+        "joy": {
+          "precision": 0.5078,
+          "recall": 0.6087,
+          "f1": 0.5537,
+          "support": 161
+        },
+        "love": {
+          "precision": 0.7273,
+          "recall": 0.8067,
+          "f1": 0.7649,
+          "support": 238
+        },
+        "nervousness": {
+          "precision": 0.2,
+          "recall": 0.087,
+          "f1": 0.1212,
+          "support": 23
+        },
+        "optimism": {
+          "precision": 0.5699,
+          "recall": 0.5914,
+          "f1": 0.5805,
+          "support": 186
+        },
+        "pride": {
+          "precision": 0.625,
+          "recall": 0.3125,
+          "f1": 0.4167,
+          "support": 16
+        },
+        "realization": {
+          "precision": 0.5273,
+          "recall": 0.2,
+          "f1": 0.29,
+          "support": 145
+        },
+        "relief": {
+          "precision": 0.1364,
+          "recall": 0.2727,
+          "f1": 0.1818,
+          "support": 11
+        },
+        "remorse": {
+          "precision": 0.5109,
+          "recall": 0.8393,
+          "f1": 0.6351,
+          "support": 56
+        },
+        "sadness": {
+          "precision": 0.5385,
+          "recall": 0.4487,
+          "f1": 0.4895,
+          "support": 156
+        },
+        "surprise": {
+          "precision": 0.4333,
+          "recall": 0.461,
+          "f1": 0.4467,
+          "support": 141
+        },
+        "neutral": {
+          "precision": 0.5195,
+          "recall": 0.8193,
+          "f1": 0.6358,
+          "support": 1787
+        }
+      }
+    },
+    "test_at_0.5": {
+      "macro_f1": 0.4413935754169428,
+      "micro_f1": 0.5237639989074023,
+      "precision_micro": 0.4612146722790138,
+      "recall_micro": 0.6059409069363249,
+      "per_label": {
+        "admiration": {
+          "precision": 0.5627,
+          "recall": 0.6944,
+          "f1": 0.6217,
+          "support": 504
+        },
+        "amusement": {
+          "precision": 0.7215,
+          "recall": 0.8636,
+          "f1": 0.7862,
+          "support": 264
+        },
+        "anger": {
+          "precision": 0.3676,
+          "recall": 0.5051,
+          "f1": 0.4255,
+          "support": 198
+        },
+        "annoyance": {
+          "precision": 0.2627,
+          "recall": 0.3719,
+          "f1": 0.3079,
+          "support": 320
+        },
+        "approval": {
+          "precision": 0.2362,
+          "recall": 0.3533,
+          "f1": 0.2831,
+          "support": 351
+        },
+        "caring": {
+          "precision": 0.212,
+          "recall": 0.3407,
+          "f1": 0.2614,
+          "support": 135
+        },
+        "confusion": {
+          "precision": 0.2826,
+          "recall": 0.5098,
+          "f1": 0.3636,
+          "support": 153
+        },
+        "curiosity": {
+          "precision": 0.3366,
+          "recall": 0.4859,
+          "f1": 0.3977,
+          "support": 284
+        },
+        "desire": {
+          "precision": 0.4157,
+          "recall": 0.4458,
+          "f1": 0.4302,
+          "support": 83
+        },
+        "disappointment": {
+          "precision": 0.2273,
+          "recall": 0.2649,
+          "f1": 0.2446,
+          "support": 151
+        },
+        "disapproval": {
+          "precision": 0.27,
+          "recall": 0.4419,
+          "f1": 0.3352,
+          "support": 267
+        },
+        "disgust": {
+          "precision": 0.4444,
+          "recall": 0.4878,
+          "f1": 0.4651,
+          "support": 123
+        },
+        "embarrassment": {
+          "precision": 0.3438,
+          "recall": 0.2973,
+          "f1": 0.3188,
+          "support": 37
+        },
+        "excitement": {
+          "precision": 0.2575,
+          "recall": 0.4175,
+          "f1": 0.3185,
+          "support": 103
+        },
+        "fear": {
+          "precision": 0.6047,
+          "recall": 0.6667,
+          "f1": 0.6341,
+          "support": 78
+        },
+        "gratitude": {
+          "precision": 0.8679,
+          "recall": 0.9148,
+          "f1": 0.8907,
+          "support": 352
+        },
+        "grief": {
+          "precision": 0.2,
+          "recall": 0.1667,
+          "f1": 0.1818,
+          "support": 6
+        },
+        "joy": {
+          "precision": 0.4523,
+          "recall": 0.677,
+          "f1": 0.5423,
+          "support": 161
+        },
+        "love": {
+          "precision": 0.6912,
+          "recall": 0.8277,
+          "f1": 0.7533,
+          "support": 238
+        },
+        "nervousness": {
+          "precision": 0.2778,
+          "recall": 0.2174,
+          "f1": 0.2439,
+          "support": 23
+        },
+        "optimism": {
+          "precision": 0.4659,
+          "recall": 0.6237,
+          "f1": 0.5333,
+          "support": 186
+        },
+        "pride": {
+          "precision": 0.5556,
+          "recall": 0.3125,
+          "f1": 0.4,
+          "support": 16
+        },
+        "realization": {
+          "precision": 0.2778,
+          "recall": 0.3448,
+          "f1": 0.3077,
+          "support": 145
+        },
+        "relief": {
+          "precision": 0.1111,
+          "recall": 0.1818,
+          "f1": 0.1379,
+          "support": 11
+        },
+        "remorse": {
+          "precision": 0.5222,
+          "recall": 0.8393,
+          "f1": 0.6438,
+          "support": 56
+        },
+        "sadness": {
+          "precision": 0.4183,
+          "recall": 0.5577,
+          "f1": 0.478,
+          "support": 156
+        },
+        "surprise": {
+          "precision": 0.3656,
+          "recall": 0.4823,
+          "f1": 0.4159,
+          "support": 141
+        },
+        "neutral": {
+          "precision": 0.5718,
+          "recall": 0.7174,
+          "f1": 0.6364,
+          "support": 1787
+        }
+      }
+    },
+    "ece_test": 0.0542,
+    "latency": {
+      "p50_ms": 3.03,
+      "p95_ms": 4.2,
+      "p99_ms": 4.46,
+      "examples": 400
+    },
+    "size_mb": 12.44
+  }
+}
