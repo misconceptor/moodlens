@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchHistory, type HistoryItem } from "../lib/api";
+import {
+  fetchFeedbackSummary,
+  fetchHistory,
+  type FeedbackSummary,
+  type HistoryItem,
+} from "../lib/api";
 
 interface DaySummary {
   day: string;
@@ -32,6 +37,7 @@ function summariseWeek(items: HistoryItem[]): DaySummary[] {
 
 export default function Journal() {
   const [items, setItems] = useState<HistoryItem[]>([]);
+  const [feedback, setFeedback] = useState<FeedbackSummary | null>(null);
   const [includeText, setIncludeText] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +57,14 @@ export default function Journal() {
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
+      });
+
+    fetchFeedbackSummary()
+      .then((summary) => {
+        if (!cancelled) setFeedback(summary);
+      })
+      .catch(() => {
+        /* the summary is additive: history still renders without it */
       });
     return () => {
       cancelled = true;
@@ -202,6 +216,30 @@ export default function Journal() {
           Text is hidden by default and deleted after the retention window by a nightly
           job. Turning on the toggle asks the server for it explicitly.
         </p>
+
+        {feedback && feedback.total > 0 && (
+          <p className="feedback-summary">
+            <strong>{feedback.total}</strong> verdict{feedback.total === 1 ? "" : "s"} recorded ·{" "}
+            <strong>{feedback.correct}</strong> right ·{" "}
+            <strong>{feedback.wrong}</strong> wrong
+            {feedback.with_correction > 0 && (
+              <>
+                {" · "}
+                <strong>{feedback.with_correction}</strong> with a corrected label
+                {feedback.top_corrections.length > 0 && (
+                  <span className="muted-text">
+                    {" "}
+                    (most often → {feedback.top_corrections[0].label})
+                  </span>
+                )}
+              </>
+            )}
+            <span className="muted-text">
+              {" "}
+              — stored for a future active-learning pool; nothing is retrained.
+            </span>
+          </p>
+        )}
       </section>
 
       <p className="disclaimer">

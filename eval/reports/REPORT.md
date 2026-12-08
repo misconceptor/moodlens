@@ -152,6 +152,7 @@ different label, so it subtracts from *love*.
 | golden set (40 sentences) | pipeline breakage on a fixed fixture | **38/40 (95.0%) for both B1 and B3** — B3 was 37/40 before calibration; the gate still refuses cross-scorer comparison because a fixture recorded against one scorer cannot judge another |
 | artifact parity | a quantisation or export that drifts | rejected 5 int8 recipes |
 | dev-tuned threshold protocol | inflated numbers from tuning on test | enforced in `eval/metrics.py` |
+| feedback loop (S8) | verdicts + corrected labels stored, summary surfaced in `/journal` | working; **no retraining**, deliberately — it is a pool for future work |
 
 ## 8. Human study (not done — the main gap)
 

@@ -854,3 +854,9 @@ input:focus-visible,
   font-size: 0.9rem;
   max-width: 14rem;
 }
+
+.feedback-summary {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}

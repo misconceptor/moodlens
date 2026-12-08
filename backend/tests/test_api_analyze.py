@@ -197,6 +197,39 @@ def test_stream_guardrail_short_circuits(client: TestClient) -> None:
     assert "event: sentence" not in response.text
 
 
+def test_feedback_summary_counts_verdicts(client: TestClient) -> None:
+    analysis = client.post("/api/v1/analyze", json={"text": SAMPLE}, headers=HEADERS).json()
+    prediction_id = analysis["prediction_id"]
+    client.post(
+        "/api/v1/feedback",
+        json={"prediction_id": prediction_id, "verdict": "wrong", "corrected_label": "sadness"},
+        headers=HEADERS,
+    )
+    client.post(
+        "/api/v1/feedback",
+        json={"prediction_id": prediction_id, "verdict": "correct"},
+        headers=HEADERS,
+    )
+
+    summary = client.get("/api/v1/feedback/summary", headers=HEADERS).json()
+    assert summary["total"] == 2
+    assert summary["wrong"] == 1
+    assert summary["correct"] == 1
+    assert summary["with_correction"] == 1
+    assert summary["top_corrections"] == [{"label": "sadness", "count": 1}]
+
+
+def test_feedback_summary_is_session_scoped(client: TestClient) -> None:
+    analysis = client.post("/api/v1/analyze", json={"text": SAMPLE}, headers=HEADERS).json()
+    client.post(
+        "/api/v1/feedback",
+        json={"prediction_id": analysis["prediction_id"], "verdict": "correct"},
+        headers=HEADERS,
+    )
+    other = {"X-Session-Id": "other-session-004"}
+    assert client.get("/api/v1/feedback/summary", headers=other).json()["total"] == 0
+
+
 @pytest.mark.parametrize("path", ["/api/v1/analyze", "/api/v1/analyze/stream"])
 def test_both_analysis_routes_require_text(client: TestClient, path: str) -> None:
     assert client.post(path, json={}, headers=HEADERS).status_code == 422

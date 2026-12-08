@@ -149,6 +149,43 @@ class Repository:
         with self._session() as session:
             return int(session.scalar(select(func.count()).select_from(Prediction)) or 0)
 
+    def feedback_summary(self, *, session_id: str) -> dict[str, object]:
+        """Verdict counts for one session — the visible half of the feedback loop.
+
+        Scoped by session like everything else: this is a demo, not an annotation
+        platform, and one browser's corrections are nobody else's business.
+        """
+        with self._session() as session:
+            rows = session.execute(
+                select(Feedback.verdict, Feedback.corrected_label, func.count())
+                .join(Prediction, Prediction.id == Feedback.prediction_id)
+                .where(Prediction.session == session_id)
+                .group_by(Feedback.verdict, Feedback.corrected_label)
+            ).all()
+
+        correct = wrong = 0
+        corrections: dict[str, int] = {}
+        for verdict, corrected_label, count in rows:
+            if verdict == "correct":
+                correct += int(count)
+            else:
+                wrong += int(count)
+            if corrected_label:
+                corrections[str(corrected_label)] = corrections.get(str(corrected_label), 0) + int(
+                    count
+                )
+
+        top_corrections = sorted(corrections.items(), key=lambda item: -item[1])[:5]
+        return {
+            "correct": correct,
+            "wrong": wrong,
+            "total": correct + wrong,
+            "with_correction": sum(corrections.values()),
+            "top_corrections": [
+                {"label": label, "count": count} for label, count in top_corrections
+            ],
+        }
+
     # --- maintenance -----------------------------------------------------
     def cleanup_older_than(self, days: int) -> int:
         """Delete predictions older than ``days``, plus their feedback rows."""

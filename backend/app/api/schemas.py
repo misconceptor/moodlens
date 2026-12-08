@@ -146,6 +146,19 @@ class FeedbackResponse(BaseModel):
     accepted: bool = True
 
 
+class CorrectionCount(BaseModel):
+    label: str
+    count: int
+
+
+class FeedbackSummaryResponse(BaseModel):
+    correct: int
+    wrong: int
+    total: int
+    with_correction: int
+    top_corrections: list[CorrectionCount] = []
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     model_loaded: bool

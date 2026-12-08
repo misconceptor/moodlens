@@ -1,13 +1,34 @@
-"""``POST /feedback`` — thumbs up/down plus optional corrected label (spec 6, S8)."""
+"""``POST /feedback`` — thumbs up/down plus an optional corrected label (spec 6, S8)."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..state import ContainerDep, enforce_rate_limit
-from .schemas import FeedbackRequest, FeedbackResponse
+from ..state import ContainerDep, SessionDep, enforce_rate_limit
+from .schemas import (
+    FeedbackRequest,
+    FeedbackResponse,
+    FeedbackSummaryResponse,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["feedback"])
+
+
+@router.get(
+    "/feedback/summary",
+    response_model=FeedbackSummaryResponse,
+    summary="Verdict counts for this session",
+)
+def feedback_summary(
+    container: ContainerDep, session_id: SessionDep
+) -> FeedbackSummaryResponse:
+    """What this session has told the model so far.
+
+    Deliberately read-only and session-scoped: the spec wants feedback *collected*
+    for a future active-learning pool, not a training trigger, and one browser's
+    corrections must not be visible to another.
+    """
+    return FeedbackSummaryResponse(**container.repository.feedback_summary(session_id=session_id))
 
 
 @router.post(

@@ -176,6 +176,18 @@ export function fetchHistory(includeText = false): Promise<HistoryItem[]> {
   return request<HistoryItem[]>(`/api/v1/history${query}`);
 }
 
+export interface FeedbackSummary {
+  correct: number;
+  wrong: number;
+  total: number;
+  with_correction: number;
+  top_corrections: { label: string; count: number }[];
+}
+
+export function fetchFeedbackSummary(): Promise<FeedbackSummary> {
+  return request<FeedbackSummary>("/api/v1/feedback/summary");
+}
+
 export function sendFeedback(
   predictionId: string,
   verdict: "correct" | "wrong",
