@@ -96,8 +96,10 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
 - **Human study** (10 people × 30 items, κ ≥ 0.5) — materials ready in
   `eval/reports/study_pack.csv`; needs people, not code.
 - ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
-  0.006, abstention revived. What remains is an **out-of-domain signal**, which isotonic
-  cannot provide (gibberish is still 0.96 confident).
+  0.006, abstention revived. The remaining gap is an **out-of-domain signal**: both cheap
+  candidates were measured and rejected (`eval/ood_probe.py`) — byte-level BPE has no
+  `<unk>`, and gibberish is *less* entropic than real text. Real fix: embedding
+  distance or a language-model score. See REPORT §8b.
 - **int8 / fp16 serving** — meets size goals only if a recipe passes parity.
 - **More epochs** — dev F1 was still climbing at epoch 3 (0.376 → 0.392 → 0.404).
 - No claim of fairness from a 10-sentence probe, no claim of calibration, no claim that

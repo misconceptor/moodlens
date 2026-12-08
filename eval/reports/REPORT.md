@@ -193,6 +193,33 @@ out-of-domain input needs an explicit OOD signal (unknown-token ratio or predict
 entropy) — future work. Abstention now works **inside** the distribution and still
 fails outside it; that is stated here rather than discovered by a user.
 
+### 8b. The two cheap OOD signals do not work here (`eval/ood_probe.py`)
+
+Isotonic calibration fixed abstention *inside* the distribution. The obvious next
+question was whether a cheap out-of-domain signal could fix it outside. Both
+candidates were measured and both fail:
+
+| signal | result | why it fails |
+|---|---|---|
+| unknown-token ratio | **0.000 for every input, including Cyrillic** | distilroberta is byte-level BPE: it can encode any byte sequence, so `<unk>` never appears |
+| predictive entropy | gibberish **0.013** vs in-domain **0.088** | the failure mode is *confident* nonsense, so entropy points the wrong way |
+
+| input | max prob | entropy |
+|---|---|---|
+| "I love this so much, it is amazing!" | 0.589 | 0.077 |
+| "Yeah that was inexcusable" (abstains) | 0.165 | 0.105 |
+| "asdf qwer zxcv" | 0.959 | 0.018 |
+| ".........." | 1.000 | 0.008 |
+| "the the the the" | 0.959 | 0.013 |
+| "Я очень счастлив сегодня" | 0.959 | 0.027 |
+
+Conclusion, and it is a negative one: a real OOD detector here needs an
+embedding-distance or perplexity-based signal (Mahalanobis on pooled embeddings, or a
+language-model score), which is a research-sized item, not a heuristic. Shipping the
+unk-ratio or entropy versions would have looked like a fix while flagging ordinary
+sentences as out-of-domain and gibberish as perfectly normal. It stays on the list as
+**not solved**, and this table is why.
+
 ## 9. What this report does not claim
 
 - No claim of fairness. One crude surface probe with n = 10 is not an audit.

@@ -1,0 +1,166 @@
+{
+  "rows": [
+    {
+      "kind": "in-domain",
+      "text": "I love this so much, it is amazing!",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "I",
+        "\u0120love",
+        "\u0120this",
+        "\u0120so",
+        "\u0120much",
+        ",",
+        "\u0120it",
+        "\u0120is",
+        "\u0120amazing",
+        "!",
+        "</s>"
+      ],
+      "max_prob": 0.589,
+      "entropy": 0.077
+    },
+    {
+      "kind": "in-domain",
+      "text": "The meal was fine, nothing special.",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "The",
+        "\u0120meal",
+        "\u0120was",
+        "\u0120fine",
+        ",",
+        "\u0120nothing",
+        "\u0120special",
+        ".",
+        "</s>"
+      ],
+      "max_prob": 0.414,
+      "entropy": 0.083
+    },
+    {
+      "kind": "in-domain",
+      "text": "Yeah that was inexcusable",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "Yeah",
+        "\u0120that",
+        "\u0120was",
+        "\u0120inex",
+        "cus",
+        "able",
+        "</s>"
+      ],
+      "max_prob": 0.165,
+      "entropy": 0.105
+    },
+    {
+      "kind": "gibberish",
+      "text": "asdf qwer zxcv",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "as",
+        "df",
+        "\u0120q",
+        "wer",
+        "\u0120z",
+        "xc",
+        "v",
+        "</s>"
+      ],
+      "max_prob": 0.959,
+      "entropy": 0.018
+    },
+    {
+      "kind": "gibberish",
+      "text": "..........",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "........",
+        "..",
+        "</s>"
+      ],
+      "max_prob": 1.0,
+      "entropy": 0.008
+    },
+    {
+      "kind": "gibberish",
+      "text": "the the the the",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "the",
+        "\u0120the",
+        "\u0120the",
+        "\u0120the",
+        "</s>"
+      ],
+      "max_prob": 0.959,
+      "entropy": 0.013
+    },
+    {
+      "kind": "foreign",
+      "text": "\u042f \u043e\u0447\u0435\u043d\u044c \u0441\u0447\u0430\u0441\u0442\u043b\u0438\u0432 \u0441\u0435\u0433\u043e\u0434\u043d\u044f",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "\u00d0",
+        "\u00af",
+        "\u0120\u00d0",
+        "\u00be",
+        "\u00d1",
+        "\u0129",
+        "\u00d0\u00b5",
+        "\u00d0\u00bd",
+        "\u00d1\u012e",
+        "\u0120",
+        "\u00d1\u0123",
+        "\u00d1",
+        "\u0129",
+        "\u00d0\u00b0",
+        "\u00d1\u0123",
+        "\u00d1\u0124",
+        "\u00d0\u00bb",
+        "\u00d0\u00b8",
+        "\u00d0\u00b2",
+        "\u0120",
+        "\u00d1\u0123",
+        "\u00d0\u00b5",
+        "\u00d0",
+        "\u00b3",
+        "\u00d0\u00be\u00d0",
+        "\u00b4",
+        "\u00d0\u00bd",
+        "\u00d1\u0131",
+        "</s>"
+      ],
+      "max_prob": 0.959,
+      "entropy": 0.027
+    },
+    {
+      "kind": "short",
+      "text": "ok",
+      "unk_ratio": 0.0,
+      "tokens": [
+        "<s>",
+        "ok",
+        "</s>"
+      ],
+      "max_prob": 0.819,
+      "entropy": 0.033
+    }
+  ],
+  "verdict": {
+    "unk_signal_usable": false,
+    "gibberish_mean_max_prob": 0.973,
+    "in_domain_mean_max_prob": 0.389,
+    "gibberish_mean_entropy": 0.013,
+    "in_domain_mean_entropy": 0.088,
+    "entropy_separates": false
+  }
+}

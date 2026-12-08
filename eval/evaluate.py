@@ -105,6 +105,8 @@ def score_onnx_batch(artifacts_dir: Path, texts: list[str], batch: int = 64) -> 
                     batch_probs[:, position] = np.interp(
                         batch_probs[:, position], points["x"], points["y"]
                     )
+            # Same clip as the serving path: isotonic steps can emit exactly 0 or 1.
+            batch_probs = np.clip(batch_probs, 0.001, 0.999)
         else:
             batch_probs = 1.0 / (1.0 + np.exp(-logits / temperature))
         probs.append(batch_probs)

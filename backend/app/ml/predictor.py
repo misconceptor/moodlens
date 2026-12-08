@@ -138,7 +138,10 @@ class OnnxPredictor:
             probabilities[position] = np.interp(
                 probabilities[position], np.asarray(xs), np.asarray(ys)
             )
-        return probabilities
+        # Isotonic curves can output exactly 0 or 1 (they are fitted on step functions),
+        # and "certain" breaks anything downstream that takes a log — entropy-based checks,
+        # log loss, the emoji score display. No calibrated probability is ever absolute.
+        return np.clip(probabilities, 0.001, 0.999)
 
     @classmethod
     def try_create(cls, settings: Settings) -> tuple[OnnxPredictor | None, str]:

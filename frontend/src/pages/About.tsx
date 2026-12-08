@@ -67,6 +67,14 @@ export default function About() {
             </dd>
           </div>
           <div>
+            <dt>calibration</dt>
+            <dd>
+              {String(info.predictor.calibration ?? "unknown") === "isotonic"
+                ? "per-label isotonic (fitted on dev, curves shipped with the model)"
+                : "single temperature — per-label curves not shipped"}
+            </dd>
+          </div>
+          <div>
             <dt>text limit</dt>
             <dd>{info.limits.max_text_chars} characters</dd>
           </div>

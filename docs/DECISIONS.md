@@ -289,6 +289,17 @@ only `model.onnx` serves. Container numbers: **cold start 3 s**, `/health` → `
 
 ## W5–W8 outcomes
 
+**D46. The cheap OOD signals were tested and rejected, so OOD stays unsolved.** With
+abstention working in-domain, the obvious next step looked cheap. Both candidates failed
+on measurement: byte-level BPE emits **no `<unk>` token at all** (0.000 ratio even for
+Cyrillic input, so the textbook signal does not exist for this tokenizer), and predictive
+entropy points the wrong way — gibberish has *lower* entropy (0.013) than real sentences
+(0.088), because the failure is confident nonsense. Shipping either would have flagged
+ordinary text as out-of-domain while passing `asdf qwer` as normal. The honest state is
+"not solved"; a real detector needs embedding distance or a language-model score. Also
+learned here: isotonic curves can emit exactly 0.0 and 1.0, which broke entropy math
+(`log(0)`), so both the serving path and the evaluator now clip to [0.001, 0.999].
+
 **D43. The abstention state was decorative before calibration, and the report said
 so.** (Revived by D45: 6.5% of test items now abstain.) Building the human-study pack could not find a single item under the 0.35
 threshold in a 400-row pool, and probing out-of-domain input showed why: `asdf qwer` →
