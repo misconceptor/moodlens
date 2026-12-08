@@ -7,6 +7,7 @@ import {
   ApiError,
   NEUTRAL_FACE,
   analyze,
+  fetchModelInfo,
   sendFeedback,
   type Analysis,
   type ExplanationToken,
@@ -25,7 +26,16 @@ export default function Studio() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [thinking, setThinking] = useState(false);
+  const [explainAvailable, setExplainAvailable] = useState<boolean | null>(null);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    // Explanations need the float torch checkpoint; the container image ships
+    // without torch, so offering the button there would produce an empty panel.
+    fetchModelInfo()
+      .then((info) => setExplainAvailable(Boolean(info.explanation.explanation_available)))
+      .catch(() => setExplainAvailable(null));
+  }, []);
 
   useEffect(() => {
     const trimmed = text.trim();
@@ -129,7 +139,7 @@ export default function Studio() {
           </span>
         </div>
         {analysis &&
-          (explanation === null ? (
+          (explanation === null && explainAvailable !== false ? (
             <div className="why-cta">
               <button
                 type="button"
@@ -144,8 +154,13 @@ export default function Studio() {
                 so it is not recomputed on every keystroke.
               </span>
             </div>
-          ) : (
+          ) : explanation !== null ? (
             <Heatmap tokens={explanation} method="integrated-gradients" />
+          ) : (
+            <p className="muted-text">
+              Explanations need the float torch checkpoint, which this deployment does
+              not ship. Predictions are unaffected.
+            </p>
           ))}
       </section>
 

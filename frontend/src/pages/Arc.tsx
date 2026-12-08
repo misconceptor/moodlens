@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Face from "../components/Face";
 import ValenceChart from "../components/ValenceChart";
+import { useReducedMotion } from "../lib/spring";
 import {
   NEUTRAL_FACE,
   streamArc,
@@ -25,6 +26,9 @@ export default function Arc() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // Reduced motion: no autoplay, no timer. The scrubber and the sentence list still
+  // walk the arc by hand, which is the accessible equivalent of the animation.
+  const reducedMotion = useReducedMotion();
 
   const run = async () => {
     controller.current?.abort();
@@ -46,7 +50,7 @@ export default function Arc() {
           onSentence: (sentence) => setSentences((previous) => [...previous, sentence]),
           onDone: (payload) => {
             setDone(payload);
-            setPlaying(true);
+            setPlaying(!reducedMotion && payload.sentences > 1);
           },
           onGuardrail: (payload) => setSupport(payload),
         },
@@ -60,12 +64,12 @@ export default function Arc() {
   };
 
   useEffect(() => {
-    if (!playing || sentences.length === 0) return;
+    if (!playing || reducedMotion || sentences.length === 0) return;
     const handle = window.setInterval(() => {
       setIndex((current) => Math.min(current + 1, sentences.length - 1));
     }, STEP_MS);
     return () => window.clearInterval(handle);
-  }, [playing, sentences.length]);
+  }, [playing, reducedMotion, sentences.length]);
 
   useEffect(() => {
     if (playing && sentences.length > 0 && index >= sentences.length - 1) {

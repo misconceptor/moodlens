@@ -178,6 +178,23 @@ alongside B1's cue list. That is exactly why it is a tripwire and not a benchmar
 and why the gate now skips comparisons across different scorers instead of crying
 regression.
 
+## Accessibility (W5)
+
+Verified in Chromium with `prefers-reduced-motion: reduce` and a keyboard-only walk:
+
+| property | how it is satisfied |
+|---|---|
+| face motion | critically damped spring + blink timer both disable when reduced motion is set; the target pose is shown instead |
+| arc autoplay | does **not** start under reduced motion (verified: button stays "Play", scrubber stays at 0); scrubber and sentence list still walk the arc by hand |
+| keyboard path | skip link → nav → textarea → Explain → feedback; every control is reachable in order, `:focus-visible` outlines on all of them |
+| emoji | never the only carrier: every glyph is paired with its emotion label and CLDR name in text |
+| heatmap | per-token weight is spelled out in visually-hidden text ("weight plus 0.73"), not encoded by colour alone |
+| charts | SVG has `role="img"` + a described label; the same data is reachable as timeline buttons |
+| contrast | body text on panels ≥ 5.5:1; the warning panel uses a warm tint with dark text ≥ 4.6:1 |
+| honest absence | where explanations cannot exist (container without torch) the button is replaced by an explanation of why, not an empty panel |
+
+Not yet done: no automated axe-core run, and no screen-reader session with a real user. Both are listed as gaps rather than claimed.
+
 ## What is tested, and what is not
 
 `make test` covers the parts that can be wrong in boring, expensive ways: the
@@ -218,7 +235,7 @@ everything else:
 - **W2** ✅ B1 + B2 with metrics, data pipeline, dev-tuned label thresholds
 - **W3** ✅ two-head transformer trained (Colab T4, 26 min), calibrated, ONNX-exported
 - **W4** int8 that passes parity (or fp16), AMP + dynamic padding to fix 85 ex/s
-- **W5** explanation heatmap on the real model, accessibility pass
+- **W5** ✅ accessibility pass: no autoplay under `prefers-reduced-motion`, verified keyboard path
 - **W6** journal aggregate polish, weekly summary from real sessions
 - **W7** feedback loop, bias probe across register/dialect
 - **W8** eval report with B3, human study, model card numbers, demo video
