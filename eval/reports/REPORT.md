@@ -143,6 +143,7 @@ different label, so it subtracts from *love*.
 | degradation path | must never die | deleting `model.onnx` → `degraded: true`, B1 serves |
 | in-container latency (warm, all cores) | — | p50 11.5 ms, p95 **13.1 ms**, max 13.4 ms |
 | container calibration | — | `isotonic` — curves ship in the image; the container abstains on "Yeah that was inexcusable" (0.165) |
+| `docker compose up` | one URL, all four pages | **yes** — SPA compiled by a Node stage, served by FastAPI at `/`; verified in-container (cold start 3 s, image 1.42 GB) |
 
 ## 7. Regression gates
 

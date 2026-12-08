@@ -350,3 +350,14 @@ gender-marking clause barely move either model. That is the opposite of the usua
 and it is reported with n = 10 and a hand-written variant set as loud caveats. Writing
 the probe *before* looking at the output is what made this publishable; a probe tuned
 afterwards would have found whatever was wanted.
+
+**D47. The SPA is served by FastAPI, not by nginx.** `docker compose up` used to be
+half an app: the container answered `/api/v1/*` and the UI only existed behind the Vite
+dev server, so §12's "serves all four pages" was true of the repo and false of the
+image. The fix is a Node build stage whose `dist/` is copied into the Python image and
+mounted with `StaticFiles(html=True)` at "/", registered *after* the routers so nothing
+shadows `/api`. Hash routing means there is no server-side deep-link problem to solve.
+Cost: a second build stage (node:20-slim, not shipped) and 173 kB of assets — the image
+stayed 1.42 GB because the runtime layers did not change. The alternative, nginx as a
+second container, buys nothing here: it would add a process, a config file and an
+`/api` proxy rule to do what one `mount` call already does.

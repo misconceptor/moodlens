@@ -43,7 +43,15 @@ string. Delete the artifacts and the same build degrades to B1 with
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 129 tests
+make test         # 141 tests
+```
+
+The whole app in one container — **one port, all four pages**:
+
+```bash
+docker compose -f docker/docker-compose.yml up --build
+# UI + API on http://localhost:8000  (the SPA is compiled by a Node stage and served
+# by FastAPI from "/", so there is no nginx and no second container)
 ```
 
 Without `make`:

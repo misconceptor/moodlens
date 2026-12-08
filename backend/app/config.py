@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     run_cleanup: bool = True
     cleanup_interval_s: int = 24 * 60 * 60
 
+    #: Built SPA directory. When it exists the API serves the four pages itself, so
+    #: `docker compose up` is one URL and one process; when it does not (dev, tests,
+    #: API-only deploys) the app is API-only and the Vite dev server proxies instead.
+    static_dir: Path | None = None
+
     # --- api -------------------------------------------------------------
     max_text_chars: int = 2000
     rate_limit_requests: int = 30

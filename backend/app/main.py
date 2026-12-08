@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api import analyze, feedback, meta
 from .config import Settings, get_settings
@@ -95,7 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(feedback.router)
     app.include_router(meta.router)
 
-    @app.get("/", include_in_schema=False)
+    @app.get("/api", include_in_schema=False)
     def index() -> dict[str, str]:
         return {
             "app": "MoodLens",
@@ -103,6 +104,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "health": "/api/v1/health",
             "disclaimer": meta.DISCLAIMER,
         }
+
+    # The SPA mounts last, on purpose: Starlette matches routes in registration
+    # order, so every /api route above wins and only unmatched paths fall through
+    # to the static files. Hash routing means the client never asks for a deep
+    # link, so `html=True` serving index.html at "/" is the whole story.
+    static_dir = settings.static_dir
+    if static_dir is not None and (static_dir / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")
+        logger.info("serving the SPA from %s", static_dir)
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def api_root() -> dict[str, str]:
+            return {
+                "app": "MoodLens",
+                "docs": "/docs",
+                "health": "/api/v1/health",
+                "ui": "not bundled in this image — see README (make dev)",
+            }
 
     return app
 

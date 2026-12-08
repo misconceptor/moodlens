@@ -1,4 +1,7 @@
 services:
+  # One container serves both the API and the SPA: the `ui` build stage compiles the
+  # frontend and FastAPI mounts it at "/" (MOODLENS_STATIC_DIR=/app/static).
+  # http://localhost:8000 is therefore the whole app; :5173 is only for `make dev`.
   api:
     build:
       context: ..

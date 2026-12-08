@@ -1,11 +1,13 @@
 # Keep the build context small and the image honest.
-# The API does not serve the SPA, so the whole frontend is out; the trainer's data and
-# the 328 MB torch checkpoint are out too (the container has no torch installed, so
-# integrated gradients are unavailable there and /model-info says so).
+# The frontend source IS in the context now — the `ui` stage compiles it — but its
+# node_modules and build output are not (npm ci installs inside the stage). The
+# trainer's data and the 328 MB torch checkpoint stay out too: the container has no
+# torch, so integrated gradients are unavailable there and /model-info says so.
 .git
 .venv
 dist
-frontend
+frontend/node_modules
+frontend/dist
 colab
 eval
 docs
