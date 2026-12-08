@@ -66,6 +66,15 @@ def score_onnx_batch(artifacts_dir: Path, texts: list[str], batch: int = 64) -> 
     with (artifacts_dir / "calibration.json").open(encoding="utf-8") as handle:
         temperature = float(json.load(handle).get("temperature", 1.0))
 
+    # Serving applies isotonic curves when the artifact ships them, and isotonic
+    # supersedes temperature (they are alternatives, not stages). Evaluation has to use
+    # the same mapping or the B3 row describes a model nobody serves.
+    isotonic_path = artifacts_dir / "isotonic.json"
+    curves = None
+    if isotonic_path.exists():
+        payload = json.loads(isotonic_path.read_text(encoding="utf-8"))
+        curves = payload.get("curves") or None
+
     session = ort.InferenceSession(
         str(artifacts_dir / "model.onnx"), providers=["CPUExecutionProvider"]
     )
@@ -88,7 +97,17 @@ def score_onnx_batch(artifacts_dir: Path, texts: list[str], batch: int = 64) -> 
         if "token_type_ids" in input_names:
             feeds["token_type_ids"] = np.zeros_like(feeds["input_ids"])
         logits = np.asarray(session.run(None, feeds)[0], dtype=float)
-        probs.append(1.0 / (1.0 + np.exp(-logits / temperature)))
+        batch_probs = 1.0 / (1.0 + np.exp(-logits))
+        if curves:
+            for position, label in enumerate(EMOTIONS):
+                points = curves.get(label)
+                if points:
+                    batch_probs[:, position] = np.interp(
+                        batch_probs[:, position], points["x"], points["y"]
+                    )
+        else:
+            batch_probs = 1.0 / (1.0 + np.exp(-logits / temperature))
+        probs.append(batch_probs)
 
     return np.vstack(probs)
 

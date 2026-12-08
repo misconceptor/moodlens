@@ -101,6 +101,7 @@ class OnnxPredictor:
         model_version: str,
         device: str,
         precision: str = "unknown",
+        isotonic: dict[str, tuple[list[float], list[float]]] | None = None,
     ) -> None:
         self._session = session
         self._tokenizer = tokenizer
@@ -109,7 +110,35 @@ class OnnxPredictor:
         self.model_version = model_version
         self._device = device
         self._precision = precision
+        self._isotonic = isotonic
         self._input_names = [item.name for item in session.get_inputs()]
+
+    def _calibrate(self, logits):
+        """Isotonic curves when present, else a single temperature.
+
+        ``logits`` is a 1-D array of 28 raw logits; numpy is imported here rather than at
+        module scope because the lexicon fallback must run on an install without it.
+
+        The two corrections are **alternatives, not stages**: the isotonic curves are
+        fitted on raw probabilities, so applying temperature first would feed them
+        different inputs than they were fitted on (measured: that composition doubled the
+        gibberish confidence and moved the abstention rate from 6.5% to 3.7%).
+        """
+        import numpy as np
+
+        probabilities = 1.0 / (1.0 + np.exp(-logits))
+        if not self._isotonic:
+            return 1.0 / (1.0 + np.exp(-logits / self._temperature))
+
+        for position, label in enumerate(EMOTIONS):
+            curve = self._isotonic.get(label)
+            if not curve:
+                continue
+            xs, ys = curve
+            probabilities[position] = np.interp(
+                probabilities[position], np.asarray(xs), np.asarray(ys)
+            )
+        return probabilities
 
     @classmethod
     def try_create(cls, settings: Settings) -> tuple[OnnxPredictor | None, str]:
@@ -133,6 +162,7 @@ class OnnxPredictor:
             card = _load_card(settings)
             model_version = _load_model_version(settings) or settings.model_version
             precision = str(card.get("shipped_precision", "unknown"))
+            isotonic = _load_isotonic(settings)
         except Exception as exc:  # pragma: no cover - corrupt artifact
             logger.warning("ONNX artifacts unusable, falling back to lexicon: %s", exc)
             return None, f"load-failed:{type(exc).__name__}"
@@ -146,6 +176,7 @@ class OnnxPredictor:
                 model_version=model_version,
                 device="cpu",
                 precision=precision,
+                isotonic=isotonic,
             ),
             "ok",
         )
@@ -174,7 +205,7 @@ class OnnxPredictor:
                 f"model returned {logits.shape[-1]} logits, expected {NUM_LABELS}"
             )
 
-        probs = (1.0 / (1.0 + np.exp(-logits / self._temperature))).tolist()
+        probs = self._calibrate(logits).tolist()
         valence, arousal = self._read_vad(outputs)
 
         explanation: tuple[tuple[str, float], ...] = ()
@@ -217,6 +248,7 @@ class OnnxPredictor:
         return {
             "kind": "onnx",
             "precision": self._precision,
+            "calibration": "isotonic" if self._isotonic else "temperature",
             "model_version": self.model_version,
             "max_tokens": MAX_TOKENS,
             "temperature": self._temperature,
@@ -249,6 +281,34 @@ def _load_card(settings: Settings) -> dict:
     except (OSError, json.JSONDecodeError):
         return {}
     return payload if isinstance(payload, dict) else {}
+
+
+def _load_isotonic(settings: Settings) -> dict[str, tuple[list[float], list[float]]] | None:
+    """Per-label isotonic curves, if the artifact ships them.
+
+    Shape: ``{"curves": {label: {"x": [...], "y": [...]}}}``. Absent means temperature
+    is the only correction, which is honestly reported as such.
+    """
+    path = settings.artifacts_dir / "isotonic.json"
+    if not path.exists():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    curves = payload.get("curves") if isinstance(payload, dict) else None
+    if not isinstance(curves, dict) or not curves:
+        return None
+
+    parsed: dict[str, tuple[list[float], list[float]]] = {}
+    for label, points in curves.items():
+        if not isinstance(points, dict):
+            continue
+        xs, ys = points.get("x"), points.get("y")
+        if isinstance(xs, list) and isinstance(ys, list) and len(xs) == len(ys) > 1:
+            parsed[str(label)] = ([float(value) for value in xs], [float(value) for value in ys])
+    return parsed or None
 
 
 def _load_model_version(settings: Settings) -> str | None:

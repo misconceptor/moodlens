@@ -1,0 +1,99 @@
+# MoodLens — one-page summary
+
+**Paste text, watch a face feel it.** A web app that estimates the emotions a piece of
+English text reads as, shows the top emoji, and drives a continuously animated SVG face
+from the result. Deep details: [`eval/reports/REPORT.md`](../eval/reports/REPORT.md);
+every decision: [`docs/DECISIONS.md`](DECISIONS.md).
+
+> Estimated from text. Not a measurement of a person's feelings, not a diagnosis.
+
+## What is live
+
+| piece | state |
+|---|---|
+| model in service | `distilroberta-base-goemotions-v1`, ONNX fp32, 311 MB |
+| fallback when artifacts are missing | `vader-baseline-b1`, in-image, 0 MB, marks every response `degraded: true` |
+| API | FastAPI: analyze, SSE arc stream, feedback, model-info, history, health, guardrail |
+| UI | Studio (live analysis), Arc (sentence timeline + scrubber), Journal (week aggregate), About (model card) |
+| safety | crisis-phrase guardrail before inference: no emoji, no face, no stored text |
+| explanations | 32-step integrated gradients, on demand (~2 s) |
+| container | 1.42 GB image, 3 s cold start, verified |
+
+## The numbers (GoEmotions test split, 5,427 examples)
+
+| model | macro-F1 | micro-F1 | calibration (ECE) | p95 latency | size |
+|---|---|---|---|---|---|
+| B1 lexicon | 0.318 | 0.373 | 0.250 | 0.1 ms | 0 MB |
+| B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12 MB |
+| **B3 transformer (shipped)** | **0.524** | **0.589** | 0.113 | 45.5 ms | 311 MB |
+
+Target from the plan: p95 ≤ 120 ms on 4 vCPU → **measured 45.5 ms**. Measured on this
+machine's 16 threads and on 4 threads, tokenisation included.
+
+## Five things worth knowing (all measured, all written down)
+
+1. **The best model is the worst-calibrated.** B3 ranks emotions better than B2 by
+   +0.075 macro-F1, but its probabilities are less trustworthy (ECE 0.113 vs 0.054).
+   Temperature scaling barely helped, so this needs per-label calibration.
+2. **int8 was rejected by our own gate.** Five quantisation recipes drifted 0.12–0.16
+   in probability against a 0.01 tolerance. Ranking survived, probabilities did not — so
+   fp32 ships. A gate caught it; without the gate it would have shipped as "int8".
+3. **The abstention state never fires.** Nothing in a 400-row pool fell under the 0.35
+   threshold, and gibberish comes back confident (`asdf qwer` → neutral 0.97). The
+   feature is implemented and tested but currently decorative — a consequence of (1).
+4. **Register is what breaks the model**, not dialect or gender. Formal/casual rewrites
+   of the same sentiment change B3's top label 30% of the time; respellings ("dis",
+   "dat") and an "As a woman…" clause barely move it. n = 10, so read it as a tripwire.
+5. **The 40-sentence regression fixture favours the lexicon that inspired it.** B1
+   scores 95% on it, B3 92.5% — while B3 beats B1 by +0.206 on real data. The gate now
+   refuses to compare across different scorers instead of crying regression.
+
+## Run it
+
+```bash
+cd /home/artsiomh/deep/moodlens
+make run                      # API on :8000, docs at /docs
+cd frontend && npm run dev    # UI on :5173 → open http://localhost:5173/#/studio
+make test                     # 129 tests
+make eval B3=1                # three-way baseline table
+make verify                   # artifact parity + latency
+```
+
+Container: `make docker-up` (needs `training/artifacts/model.onnx` present).
+Training on a fresh machine: `make data` → `make baseline`; the transformer needs
+`colab/README.md` (one Colab T4 session, 26 min).
+
+## Repo map
+
+```
+backend/app/      FastAPI app, analysis composition, mapping YAMLs, guardrail, SQLite store
+backend/tests/    129 tests: mapping data, guardrail, composition, HTTP, SSE, store, metrics
+training/         data pipeline, B2 baseline, W3 transformer, calibration, ONNX export
+eval/             shared metrics, B1/B2/B3 report, artifact verification, bias probe, study pack
+frontend/         React + Vite: Studio, Arc, Journal, About; SVG face rig
+colab/            notebook (generated) + runbook for the GPU session
+docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
+```
+
+## Bugs found and fixed while building (kept as a record, not hidden)
+
+| bug | how it was found | fix |
+|---|---|---|
+| face smiled at bad news | looking at a rendered screenshot | archetype collapse by max, not sum |
+| calibration ran on CPU for 30 min | Colab hang with no output | explicit `--device`, progress logging |
+| `/health` claimed int8 while serving fp32 | reading `/health` after export | precision read from the artifact card |
+| exported ONNX had weights in a sidecar file | size report said 0.02 MB | inline external data |
+| smoke run overwrote the shipped checkpoint | md5 check before/after | `--artifacts-dir`, smoke writes to `/tmp` |
+| image 2.96 GB | `docker history` | reorder `chown`, drop duplicate graphs |
+| 326 MB temp file committed | `.git` size | purged from history, `.gitignore` fixed |
+| golden-set gate cried "regression" | running it against B3 | gate skips cross-scorer comparisons |
+
+## Not done, not claimed
+
+- **Human study** (10 people × 30 items, κ ≥ 0.5) — materials ready in
+  `eval/reports/study_pack.csv`; needs people, not code.
+- **Per-label calibration** — the fix for findings 1 and 3; next real work item.
+- **int8 / fp16 serving** — meets size goals only if a recipe passes parity.
+- **More epochs** — dev F1 was still climbing at epoch 3 (0.376 → 0.392 → 0.404).
+- No claim of fairness from a 10-sentence probe, no claim of calibration, no claim that
+  the app measures feelings.
