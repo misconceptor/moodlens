@@ -266,3 +266,22 @@ tool here" — static QDQ with a calibration set (`quantize_static` + a reader o
 texts) is the remaining option, and it is deferred rather than half-done. fp32 at
 45.5 ms p95 on 4 threads already meets the latency target, so deferring costs nothing
 except image size.
+
+**D41. Smoke runs write to a scratch directory, because they silently destroyed the
+shipped checkpoint.** Measuring D39 with `--backbone prajjwal1/bert-tiny` overwrote
+`training/artifacts/torch/two_head.pt` (328 MB distilroberta → 17 MB bert-tiny): the
+trainer always wrote to the shipping path. Predictions stayed correct (they come from
+`model.onnx`), but integrated gradients would have run on the wrong weights — a
+corruption that produces plausible-looking output and no error. Restored from the
+release zip and re-verified (`fp32 parity 0.0000`, top-1 1.00). Every training script
+now takes `--artifacts-dir`, `make smoke` targets `/tmp/moodlens-smoke`, and the check
+is an md5 of `two_head.pt` before and after a smoke run.
+
+**D42. The image is 1.42 GB, and the first build was 2.96 GB for one reason.** A
+`chown -R /app` *after* `COPY training/artifacts` rewrote all 400 MB into a new layer
+(`+740 MB`); moving the `useradd/chown` before the copy and using `COPY --chown=` fixed
+it. The rejected int8 candidate and the fp32 hardlink are excluded via `.dockerignore` —
+only `model.onnx` serves. Container numbers: **cold start 3 s**, `/health` → `ok`,
+`precision: fp32-fallback`, DB writes to the `/data` volume, guardrail intact, and
+`explanation_available: false` because torch is not installed in the image (reported by
+`/model-info`, not hidden).

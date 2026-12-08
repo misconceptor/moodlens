@@ -375,6 +375,12 @@ def main() -> int:
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--log-every", type=int, default=50)
     parser.add_argument(
+        "--artifacts-dir",
+        type=Path,
+        default=None,
+        help="override the output directory (smoke runs must not touch shipping artifacts)",
+    )
+    parser.add_argument(
         "--amp", action="store_true", help="fp16 autocast + grad scaling (CUDA only)"
     )
     parser.add_argument(
@@ -383,6 +389,11 @@ def main() -> int:
         help="pad per batch instead of to max_len (faster; does not change the maths)",
     )
     args = parser.parse_args()
+
+    if args.artifacts_dir:
+        global TORCH_DIR, REPORT_PATH
+        TORCH_DIR = args.artifacts_dir / "torch"
+        REPORT_PATH = args.artifacts_dir / "train_report.json"
 
     config = load_config(args.config)
     for key, value in (
@@ -540,8 +551,8 @@ def main() -> int:
 
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     write_report(report)
-    print(f"\nreport: {REPORT_PATH.relative_to(REPO_ROOT)}")
-    print(f"checkpoint: {TORCH_DIR.relative_to(REPO_ROOT)}")
+    print(f"\nreport: {REPORT_PATH}")
+    print(f"checkpoint: {TORCH_DIR}")
     return 0
 
 

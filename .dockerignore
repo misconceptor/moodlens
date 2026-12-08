@@ -1,0 +1,22 @@
+# Keep the build context small and the image honest.
+# The API does not serve the SPA, so the whole frontend is out; the trainer's data and
+# the 328 MB torch checkpoint are out too (the container has no torch installed, so
+# integrated gradients are unavailable there and /model-info says so).
+.git
+.venv
+dist
+frontend
+colab
+eval
+docs
+training/data
+training/artifacts/torch
+training/artifacts/b2
+training/artifacts/*.tmp
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+*.db
+*.zip
+training/artifacts/model_fp32.onnx
+training/artifacts/model_int8.onnx

@@ -26,10 +26,10 @@ test: ## run the test suite
 data: ## download GoEmotions and build training/data/*.jsonl
 	$(PY) training/prepare_data.py
 
-smoke: ## 2-minute end-to-end check of the training chain on a toy backbone
-	$(PY) training/train.py --backbone prajjwal1/bert-tiny --limit 200 --epochs 1 --batch-size 8
-	$(PY) training/calibrate.py --limit 200
-	$(PY) training/export_onnx.py --samples 8
+smoke: ## 2-minute end-to-end check of the training chain, in a scratch dir
+	$(PY) training/train.py --artifacts-dir /tmp/moodlens-smoke --backbone prajjwal1/bert-tiny --limit 200 --epochs 1 --batch-size 8
+	$(PY) training/calibrate.py --artifacts-dir /tmp/moodlens-smoke --limit 200 --device cpu
+	$(PY) training/export_onnx.py --artifacts-dir /tmp/moodlens-smoke --samples 8
 
 bundle: ## build dist/moodlens-code.zip + the Colab notebook
 	python3 colab/build_notebook.py

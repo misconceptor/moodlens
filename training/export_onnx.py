@@ -228,6 +228,7 @@ def main() -> int:
         "--tolerance", type=float, default=0.01, help="max |Δprob| vs torch (spec: 1e-2)"
     )
     parser.add_argument("--samples", type=int, default=16)
+    parser.add_argument("--artifacts-dir", type=Path, default=None)
     parser.add_argument(
         "--quant-scope",
         choices=("matmul", "all"),
@@ -240,6 +241,11 @@ def main() -> int:
     import torch
     import transformers
     from app.ml.torch_model import load_checkpoint
+
+    if args.artifacts_dir:
+        global ARTIFACT_DIR, TORCH_DIR
+        ARTIFACT_DIR = args.artifacts_dir
+        TORCH_DIR = args.artifacts_dir / "torch"
 
     model, tokenizer, meta = load_checkpoint(TORCH_DIR)
     max_len = int(meta.get("max_len", 128))
@@ -344,7 +350,7 @@ def main() -> int:
         f"  fp32 parity  max |Δprob| {fp32_parity['max_abs_prob_delta']:.4f} "
         f"top-1 {fp32_parity['top1_agreement']:.2f} -> {'OK' if fp32_ok else 'over tolerance'}"
     )
-    print(f"wrote {ARTIFACT_DIR.relative_to(REPO_ROOT)}/model.onnx, parity.json, card.json")
+    print(f"wrote {ARTIFACT_DIR}/model.onnx, parity.json, card.json")
     if not ok:
         print(
             "PARITY FAILED for both precisions: the export is wrong, not just lossy. "

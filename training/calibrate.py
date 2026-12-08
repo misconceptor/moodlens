@@ -101,10 +101,16 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--log-every", type=int, default=40, help="print progress every N batches")
+    parser.add_argument("--artifacts-dir", type=Path, default=None)
     args = parser.parse_args()
 
     import torch
     from app.ml.torch_model import load_checkpoint
+
+    if args.artifacts_dir:
+        global ARTIFACT_DIR, TORCH_DIR
+        ARTIFACT_DIR = args.artifacts_dir
+        TORCH_DIR = args.artifacts_dir / "torch"
 
     device = args.device
     if device == "auto":
@@ -183,7 +189,7 @@ def main() -> int:
         f"test macro-F1 {test_summary['macro_f1']:.4f} | micro-F1 "
         f"{test_summary['micro_f1']:.4f} | dev macro-F1 {dev_summary['macro_f1']:.4f}"
     )
-    print(f"wrote {ARTIFACT_DIR.relative_to(REPO_ROOT)}/thresholds.json + calibration.json")
+    print(f"wrote {ARTIFACT_DIR}/thresholds.json + calibration.json")
     return 0
 
 
