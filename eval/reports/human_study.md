@@ -45,8 +45,40 @@ CSV for scoring, not for the rater.
   at 0.0 is a different result from a uniform 0.7.
 - If fewer than 10 raters complete the pack, say so and report n.
 
-## Analysis script (not written yet)
+## Analysis script
 
-`eval/human_study_analysis.py` does not exist. Computing κ is twenty lines with
-`sklearn.metrics.cohen_kappa_score`, and it will be written **after** the responses
-exist, so the analysis cannot be tuned to flatter the result.
+`eval/human_study_analysis.py` exists and is **tested** (13 tests, including a
+cross-check of its κ against `sklearn.metrics.cohen_kappa_score` on random data). It was
+written before any responses existed, on purpose: the protocol's promise that the
+analysis cannot be tuned to flatter the result only holds if the code predates the data
+(D48). What it *cannot* be is run — there are no responses yet, and it prints "nothing
+to analyse yet" rather than a zero.
+
+Run it in three steps:
+
+```bash
+# 1. Blank sheets: 10 raters + the second annotator, answer-key columns stripped.
+make study            # -> study/rater01..10.csv and study/annotator.csv (gitignored)
+
+# 2. Hand out the sheets. Raters see item_id and text only, and answer y/n.
+
+# 3. Analyse — κ is printed whether or not it clears 0.5.
+python eval/human_study_analysis.py \
+    --rater study/rater01.csv ... --rater study/rater10.csv \
+    --second-annotator study/annotator.csv \
+    --write --json eval/reports/human_study_results.json
+```
+
+`--write` produces `human_study_results.md`: reliability first (mean pairwise κ, the
+protocol's annotator κ, min pair), then endorsement by model state, then a per-item
+table, then a failure audit and a "what this does and does not support" section. If κ
+fails 0.5 the report says the endorsement numbers cannot be read as ground truth about
+the face — and still prints them.
+
+Two deliberate behaviours worth knowing before the data arrives:
+
+- **A blank cell is a skip, not a "no".** Conflating them would inflate agreement.
+- **The degenerate κ case is stated, not defaulted.** If both raters answer identically
+  on every item, chance agreement is 1 and κ is 0/0; the script scores that 1.0 and
+  prints a footnote, rather than reporting perfect agreement as a failure.
+

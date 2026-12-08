@@ -94,8 +94,10 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
 
 ## Not done, not claimed
 
-- **Human study** (10 people × 30 items, κ ≥ 0.5) — materials ready in
-  `eval/reports/study_pack.csv`; needs people, not code.
+- **Human study** (10 people × 30 items, κ ≥ 0.5) — needs people, not code. Materials are
+  ready: the protocol (`eval/reports/human_study.md`), blank sheets (`make study`), and a
+  tested analysis script (`eval/human_study_analysis.py`) with κ cross-checked against
+  scikit-learn.
 - ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
   0.006, abstention revived. The remaining gap is an **out-of-domain signal**: both cheap
   candidates were measured and rejected (`eval/ood_probe.py`) — byte-level BPE has no

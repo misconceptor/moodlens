@@ -29,7 +29,7 @@ finished product. Being precise about what exists:
 | GoEmotions data pipeline | **working** — 43,410 / 5,426 / 5,427 |
 | ONNX export + parity gate | **working** — fp32 matches torch exactly; int8 rejected at 0.162 drift |
 | Frontend (React/Vite) | working: Studio, Arc, Journal, About — served by the real model |
-| Eval report, human study | three-way baseline report done (`eval/reports/`); human study — week 8 |
+| Eval report, human study | three-way baseline report done (`eval/reports/`); study protocol + tested analysis script done, **responses still needed** |
 
 The transformer artifacts ship in `training/artifacts/`, so `/health` reports
 `status: "ok"`, `precision: "fp32-fallback"` and the artifact's own version
@@ -43,7 +43,7 @@ string. Delete the artifacts and the same build degrades to B1 with
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 141 tests
+make test         # 154 tests
 ```
 
 The whole app in one container — **one port, all four pages**:

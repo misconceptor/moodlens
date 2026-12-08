@@ -361,3 +361,16 @@ Cost: a second build stage (node:20-slim, not shipped) and 173 kB of assets — 
 stayed 1.42 GB because the runtime layers did not change. The alternative, nginx as a
 second container, buys nothing here: it would add a process, a config file and an
 `/api` proxy rule to do what one `mount` call already does.
+
+**D48. The human-study analysis was written and tested before any responses existed.**
+The protocol promises the analysis cannot be tuned to flatter the result, and that promise
+is only credible if the code predates the data — so `eval/human_study_analysis.py` and its
+13 tests were committed with no responses in existence. What is checked now is the
+arithmetic, not the study: κ is validated against hand-computed cases *and* against
+`sklearn.metrics.cohen_kappa_score` on random data, so a bug in my own implementation
+would be caught rather than published as the project's only human-facing number. Two
+behaviours were decided in advance rather than after seeing data: a blank cell is a skip,
+not a "no" (a skipped item is not a negative answer); and when both raters are constant,
+chance agreement is 1 and κ is 0/0 — scored as 1.0 for unanimous agreement with a printed
+footnote, because silently returning 0.0 would call perfect agreement a failure. The script
+prints "nothing to analyse yet" on an empty run: no data must never render as a zero.
