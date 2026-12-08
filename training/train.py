@@ -156,9 +156,17 @@ def pos_weight_for(examples: list[Example]) -> torch.Tensor:
 
 
 class EmotionDataset(Dataset):
-    """Pre-tokenised split. 43k x 128 tokens is cheap to hold in RAM."""
+    """Pre-tokenised split.
 
-    def __init__(self, examples: list[Example], tokenizer, max_len: int) -> None:
+    ``pad_to_max=True`` pads every example to ``max_len`` (what the first Colab run
+    used). ``pad_to_max=False`` keeps sequences at their natural length and lets the
+    collate function pad per batch — GoEmotions comments are short, so static padding
+    wastes roughly half the compute on padding tokens.
+    """
+
+    def __init__(
+        self, examples: list[Example], tokenizer, max_len: int, pad_to_max: bool = True
+    ) -> None:
         self.size = len(examples)
         self.labels = torch.tensor(label_matrix(examples), dtype=torch.float32)
         self.vad = torch.tensor(
@@ -168,11 +176,18 @@ class EmotionDataset(Dataset):
             [row.text for row in examples],
             truncation=True,
             max_length=max_len,
-            padding="max_length",
-            return_tensors="pt",
+            padding="max_length" if pad_to_max else False,
+            return_tensors="pt" if pad_to_max else None,
         )
-        self.input_ids = encoded["input_ids"]
-        self.attention_mask = encoded["attention_mask"]
+        if pad_to_max:
+            self.input_ids = encoded["input_ids"]
+            self.attention_mask = encoded["attention_mask"]
+        else:
+            # Ragged by construction; the collate function pads per batch.
+            self.input_ids = [torch.tensor(ids, dtype=torch.long) for ids in encoded["input_ids"]]
+            self.attention_mask = [
+                torch.tensor(mask, dtype=torch.long) for mask in encoded["attention_mask"]
+            ]
 
     def __len__(self) -> int:
         return self.size
@@ -184,6 +199,27 @@ class EmotionDataset(Dataset):
             "labels": self.labels[index],
             "vad": self.vad[index],
         }
+
+
+def make_collate(pad_token_id: int):
+    """Pad a batch to its own longest sequence (dynamic padding)."""
+
+    def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
+        width = max(item["input_ids"].shape[-1] for item in batch)
+        input_ids = torch.full((len(batch), width), pad_token_id, dtype=torch.long)
+        attention = torch.zeros((len(batch), width), dtype=torch.long)
+        for row, item in enumerate(batch):
+            length = item["input_ids"].shape[-1]
+            input_ids[row, :length] = item["input_ids"]
+            attention[row, :length] = item["attention_mask"]
+        return {
+            "input_ids": input_ids,
+            "attention_mask": attention,
+            "labels": torch.stack([item["labels"] for item in batch]),
+            "vad": torch.stack([item["vad"] for item in batch]),
+        }
+
+    return collate
 
 
 def head_losses(
@@ -211,6 +247,7 @@ def evaluate(
     device: torch.device,
     pos_weight: torch.Tensor,
     head_b_weight: float,
+    use_amp: bool = False,
 ) -> dict[str, object]:
     model.eval()
     total_loss = 0.0
@@ -224,16 +261,18 @@ def evaluate(
             labels = batch["labels"].to(device)
             vad_targets = batch["vad"].to(device)
 
-            emotion_logits, vad_logits = model(input_ids, attention_mask)
-            loss, _, _ = head_losses(
-                emotion_logits, vad_logits, labels, vad_targets, pos_weight, head_b_weight
-            )
+            with torch.autocast(device_type=device.type, enabled=use_amp):
+                emotion_logits, vad_logits = model(input_ids, attention_mask)
+                loss, _, _ = head_losses(
+                    emotion_logits, vad_logits, labels, vad_targets, pos_weight, head_b_weight
+                )
             total_loss += float(loss.item()) * len(input_ids)
-            probabilities.append(torch.sigmoid(emotion_logits).cpu().numpy())
+            probabilities.append(torch.sigmoid(emotion_logits.float()).cpu().numpy())
             vad_outputs.append(
                 torch.stack(
                     [torch.tanh(vad_logits[:, 0]), torch.sigmoid(vad_logits[:, 1])], dim=1
                 )
+                .float()
                 .cpu()
                 .numpy()
             )
@@ -335,6 +374,14 @@ def main() -> int:
     parser.add_argument("--backbone", type=str, default=None)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--log-every", type=int, default=50)
+    parser.add_argument(
+        "--amp", action="store_true", help="fp16 autocast + grad scaling (CUDA only)"
+    )
+    parser.add_argument(
+        "--dynamic-padding",
+        action="store_true",
+        help="pad per batch instead of to max_len (faster; does not change the maths)",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -363,18 +410,29 @@ def main() -> int:
 
     tokenizer = AutoTokenizer.from_pretrained(str(config["backbone"]))
     max_len = int(config["max_len"])
+    collate = None
+    if args.dynamic_padding:
+        pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+        collate = make_collate(int(pad_id))
     train_loader = DataLoader(
-        EmotionDataset(train_examples, tokenizer, max_len),
+        EmotionDataset(train_examples, tokenizer, max_len, pad_to_max=not args.dynamic_padding),
         batch_size=int(config["batch_size"]),
         shuffle=True,
         num_workers=0,
+        collate_fn=collate,
     )
     dev_loader = DataLoader(
-        EmotionDataset(dev_examples, tokenizer, max_len),
+        EmotionDataset(dev_examples, tokenizer, max_len, pad_to_max=not args.dynamic_padding),
         batch_size=int(config["batch_size"]) * 2,
         shuffle=False,
         num_workers=0,
+        collate_fn=collate,
     )
+
+    use_amp = bool(args.amp and device.type == "cuda")
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp) if use_amp else None
+    if args.amp and not use_amp:
+        print("note: --amp ignored on CPU")
 
     model = TwoHeadModel(str(config["backbone"]), len(EMOTIONS)).to(device)
     pos_weight = pos_weight_for(train_examples).to(device)
@@ -391,7 +449,7 @@ def main() -> int:
         "model_version": f"{str(config['backbone']).replace('/', '-')}-goemotions-v1",
         "git_sha": git_sha(),
         "environment": environment(device),
-        "config": dict(config),
+        "config": {**dict(config), "amp": use_amp, "dynamic_padding": args.dynamic_padding},
         "splits": {"train": len(train_examples), "dev": len(dev_examples)},
         "epochs": [],
         "best": None,
@@ -413,15 +471,23 @@ def main() -> int:
             labels = batch["labels"].to(device)
             vad_targets = batch["vad"].to(device)
 
-            emotion_logits, vad_logits = model(input_ids, attention_mask)
-            loss, _, _ = head_losses(
-                emotion_logits, vad_logits, labels, vad_targets, pos_weight, head_b_weight
-            )
+            with torch.autocast(device_type=device.type, enabled=use_amp):
+                emotion_logits, vad_logits = model(input_ids, attention_mask)
+                loss, _, _ = head_losses(
+                    emotion_logits, vad_logits, labels, vad_targets, pos_weight, head_b_weight
+                )
 
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), float(config["grad_clip"]))
-            optimizer.step()
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), float(config["grad_clip"]))
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), float(config["grad_clip"]))
+                optimizer.step()
             scheduler.step()
 
             running_loss += float(loss.item()) * len(input_ids)
@@ -438,7 +504,9 @@ def main() -> int:
                     flush=True,
                 )
 
-        dev = evaluate(model, dev_loader, device, pos_weight, head_b_weight)
+        dev = evaluate(
+            model, dev_loader, device, pos_weight, head_b_weight, use_amp=use_amp
+        )
         summary = dev_summary(dev["probs"], dev["vad"], dev_examples)
         record = {
             "epoch": epoch,

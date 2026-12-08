@@ -52,13 +52,14 @@ Regenerate both with `make bundle`.
   sequences on 2 cores, ~30 minutes, with no progress output so it looked hung. Fixed:
   `--device auto` (default), batch 128, and a progress line every 40 batches. The same
   class of bug is why `train.py` prints `device=` in its first line.
-- **Throughput on a T4 is 85 ex/s, not the 200–400 a T4 should give.** Two avoidable
-  reasons: `EmotionDataset` pads every example to `max_length=128` (dynamic per-batch
-  padding would cut padded tokens by ~60% on GoEmotions, whose comments are short), and
-  training is fp32 with no AMP. Fixing both is a W4 optimisation, deliberately *not*
-  applied retroactively — the shipped artifact was produced by the code as it stands,
-  and quietly changing the training path afterwards would break reproducibility of the
-  run report. Measured ETA (8.3 min/epoch) matched the wall clock (26 min for 3 epochs).
+- **Throughput: measured, then fixed behind flags.** The first run did 85 ex/s on a T4
+  because `EmotionDataset` padded every example to `max_length=128` and trained in fp32.
+  Dynamic per-batch padding is now available (`--dynamic-padding`) and measured on the
+  CPU smoke run at **488 ex/s vs 263 ex/s** — 1.86× with identical dev metrics
+  (0.0757 vs 0.0760 macro-F1), because only padding shrinks, not the maths. `--amp` adds
+  fp16 autocast + grad scaling on CUDA. Both default to **off** so the shipped artifact
+  remains reproducible from the code that produced it (D33); a re-run with
+  `--dynamic-padding --amp` should land near 3–4 min/epoch, and its report will say so.
 - **A pip advisory about `huggingface-hub` vs `gradio`/`diffusers` is expected and
   harmless.** Colab's image ships those UI libraries, which now want
   `huggingface-hub>=1.x`; `transformers 4.x` requires `<1.0`, so installing it

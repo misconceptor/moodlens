@@ -235,3 +235,34 @@ squeeze; per-label isotonic regression is the next thing to try. Until then the
 transformer's probabilities are described as good enough to rank with, not to bet on —
 which is also why the abstention threshold stayed at 0.35 rather than being retuned to
 make the demo feel better.
+
+## W4: two measured outcomes
+
+**D39. Dynamic padding is worth 1.86×, and it ships off by default.** Measured on the
+same CPU smoke run (bert-tiny, 800 examples): 263 ex/s with static `max_length` padding,
+**488 ex/s** with per-batch padding, identical dev metrics (0.0760 vs 0.0757 macro-F1 —
+the maths is unchanged, only padding tokens disappear). `--amp` (fp16 autocast + grad
+scaler) is wired for CUDA behind its own flag, unmeasured because there is no GPU here.
+Both default to **off** so the shipped artifact stays reproducible from the code that
+produced it (D33): a future run opts in and its `train_report.json` records
+`amp`/`dynamic_padding`, which is what makes the two runs comparable at all.
+
+**D40. Dynamic int8 is not salvageable for this model; static QDQ is the open path.**
+Five recipes were measured against the torch checkpoint on the real graph
+(`training/quant_experiment.py`, results in `eval/reports/w4_quant_experiment.json`):
+
+| recipe | max abs prob delta | top-1 | size |
+|---|---|---|---|
+| all ops | 0.1621 | 1.00 | 78 MB |
+| exclude head Gemm | 0.1621 | 1.00 | 78 MB |
+| exclude embedding Gather | 0.1169 | 0.94 | 190 MB |
+| exclude both | 0.1169 | 0.94 | 190 MB |
+| MatMul-only, per-channel | 0.1439 | 0.94 | 190 MB |
+
+None comes near the 0.01 tolerance, and the "exclude the embedding Gather" theory is
+dead: it improves the probability delta while *losing* top-1 agreement and doubling the
+file. The conclusion is not "tune the flags" but "dynamic quantisation is the wrong
+tool here" — static QDQ with a calibration set (`quantize_static` + a reader over dev
+texts) is the remaining option, and it is deferred rather than half-done. fp32 at
+45.5 ms p95 on 4 threads already meets the latency target, so deferring costs nothing
+except image size.

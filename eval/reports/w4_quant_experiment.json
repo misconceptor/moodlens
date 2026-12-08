@@ -1,0 +1,32 @@
+{
+  "all": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.162077,
+    "top1_agreement": 1.0,
+    "size_mb": 78.0
+  },
+  "exclude-head": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.162077,
+    "top1_agreement": 1.0,
+    "size_mb": 78.0
+  },
+  "exclude-embed": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.116876,
+    "top1_agreement": 0.9375,
+    "size_mb": 189.6
+  },
+  "exclude-head+embed": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.116876,
+    "top1_agreement": 0.9375,
+    "size_mb": 189.6
+  },
+  "matmul-perchannel": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.143942,
+    "top1_agreement": 0.9375,
+    "size_mb": 189.8
+  }
+}
