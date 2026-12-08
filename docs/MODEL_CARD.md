@@ -70,9 +70,9 @@ from. Deleting `training/artifacts/model.onnx` puts this back in charge, with
 | GoEmotions test macro-F1 (dev-tuned thresholds) | 0.318 | 0.449 | **0.524** |
 | GoEmotions test micro-F1 | 0.373 | 0.523 | **0.589** |
 | ECE (15 bins, mean over labels) | 0.250 | 0.054 | **0.006** |
-| p95 latency per request | 0.1 ms | 3.4 ms | 26.8 ms (45.5 ms at 4 threads) |
+| p95 latency per request | 0.1 ms | 3.4 ms | 10.4 ms warm / 45.5 ms at 4 threads / 13.1 ms in-container |
 | artifact size | 0 MB (in image) | 12.4 MB | 311.1 MB |
-| Golden set, 40 curated sentences, top-1 | **38/40 (95.0%)** | not run | 37/40 (92.5%) |
+| Golden set, 40 curated sentences, top-1 | **38/40 (95.0%)** | not run | **38/40 (95.0%)** — was 37/40 before isotonic calibration |
 
 Full per-label table: [`eval/reports/baselines.md`](../eval/reports/baselines.md).
 

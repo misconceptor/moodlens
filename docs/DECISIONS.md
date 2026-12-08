@@ -220,10 +220,13 @@ probabilities, a 0.16-drift graph would have made the uncertainty logic decorati
 fp32 ships: 311 MB, p95 45.5 ms at 4 threads, well inside the 120 ms target. The gate
 is the only reason this is a paragraph instead of a silent degradation.
 
-**D37. The golden set favours B1 by construction, so the gate now refuses
-cross-scorer comparisons.** B3 scores 92.5% on the 40 curated sentences against B1's
-95%, while beating B1 by +0.206 macro-F1 on GoEmotions: I wrote those 40 sentences
-around B1's cue list. The gate used to compare any run against a recorded baseline and
+**D37. The golden set was scorer-bound, so the gate now refuses cross-scorer
+comparisons.** Before calibration B3 scored 92.5% on the 40 curated sentences against
+B1's 95%, while beating B1 by +0.206 macro-F1 on GoEmotions — the sentences were written
+around B1's cue list. After isotonic calibration (D45) B3 reaches **95.0%, tying B1**,
+which weakens the "favours B1" claim but does not change the rule: a fixture recorded
+against one scorer cannot judge another, because the recorded baseline is only meaningful
+for the scorer that produced it. The gate used to compare any run against a recorded baseline and
 called B3 a regression. It now compares only when the scorer matches the recorded one
 and otherwise reports both numbers and skips. A gate that fails for a category error
 teaches people to ignore the gate.

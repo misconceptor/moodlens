@@ -150,7 +150,7 @@ recomputed locally from the artifacts:
 |---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
 | B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12.4 MB |
-| **B3 distilroberta (onnx)** | **0.526** | **0.591** | **0.006** | 10.4 ms | 311.1 MB |
+| **B3 distilroberta (onnx)** | **0.526** | **0.591** | **0.006** | 10.4 ms warm | 311.1 MB |
 
 Reproduce with `make eval B3=1`; the numbers, per-label table and interpretation
 live in [`eval/reports/baselines.md`](eval/reports/baselines.md). Artifact parity and
@@ -172,10 +172,10 @@ recorded `shipped_precision: fp32-fallback`. MatMul-only quantisation was measur
 too and was *worse* (0.144, top-1 0.94, 190 MB), so the "exclude the embedding
 Gather" theory is dead. fp32 at p95 **45.5 ms on 4 threads** meets the §2 target of
 120 ms, so nothing is lost by shipping it.
-4. **The 40-sentence golden set is biased toward B1**: B3 scores 92.5% there against
-B1's 95%, while beating B1 by +0.206 macro-F1 on GoEmotions. The fixture was written
-alongside B1's cue list. That is exactly why it is a tripwire and not a benchmark,
-and why the gate now skips comparisons across different scorers instead of crying
+4. **The 40-sentence golden set is a tripwire, not a benchmark**: B3 scored 92.5% there
+against B1's 95% before calibration and now ties at 95.0%, while beating B1 by +0.206
+macro-F1 on GoEmotions. The fixture was written alongside B1's cue list, so it cannot
+rank scorers — which is why the gate skips cross-scorer comparisons instead of crying
 regression.
 
 ## Accessibility (W5)

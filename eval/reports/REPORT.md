@@ -149,7 +149,7 @@ different label, so it subtracts from *love*.
 | gate | what it catches | state |
 |---|---|---|
 | 129 unit/API tests | mapping data, guardrail, composition, HTTP contract, SSE frames, rate limits, retention | green |
-| golden set (40 sentences) | pipeline breakage on a fixed fixture | 38/40 with B1; the fixture **favours B1** (B3 = 37/40), so the gate now refuses cross-scorer comparison |
+| golden set (40 sentences) | pipeline breakage on a fixed fixture | **38/40 (95.0%) for both B1 and B3** — B3 was 37/40 before calibration; the gate still refuses cross-scorer comparison because a fixture recorded against one scorer cannot judge another |
 | artifact parity | a quantisation or export that drifts | rejected 5 int8 recipes |
 | dev-tuned threshold protocol | inflated numbers from tuning on test | enforced in `eval/metrics.py` |
 

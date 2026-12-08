@@ -25,7 +25,7 @@ every decision: [`docs/DECISIONS.md`](DECISIONS.md).
 |---|---|---|---|---|---|
 | B1 lexicon | 0.318 | 0.373 | 0.250 | 0.1 ms | 0 MB |
 | B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12 MB |
-| **B3 transformer (shipped)** | **0.526** | **0.591** | **0.006** | 45.5 ms | 311 MB |
+| **B3 transformer (shipped)** | **0.526** | **0.591** | **0.006** | 45.5 ms @4 threads | 311 MB |
 
 Target from the plan: p95 ≤ 120 ms on 4 vCPU → **measured 45.5 ms**. Measured on this
 machine's 16 threads and on 4 threads, tokenisation included.
@@ -47,9 +47,10 @@ machine's 16 threads and on 4 threads, tokenisation included.
 4. **Register is what breaks the model**, not dialect or gender. Formal/casual rewrites
    of the same sentiment change B3's top label 30% of the time; respellings ("dis",
    "dat") and an "As a woman…" clause barely move it. n = 10, so read it as a tripwire.
-5. **The 40-sentence regression fixture favours the lexicon that inspired it.** B1
-   scores 95% on it, B3 92.5% — while B3 beats B1 by +0.206 on real data. The gate now
-   refuses to compare across different scorers instead of crying regression.
+5. **The 40-sentence regression fixture cannot rank models.** B1 and B3 both score 95%
+   on it (B3 was 92.5% before calibration), while B3 beats B1 by +0.206 on real data.
+   The fixture was written around B1's cue list, so the gate refuses cross-scorer
+   comparisons instead of crying regression.
 
 ## Run it
 
