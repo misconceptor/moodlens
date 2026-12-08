@@ -25,22 +25,25 @@ every decision: [`docs/DECISIONS.md`](DECISIONS.md).
 |---|---|---|---|---|---|
 | B1 lexicon | 0.318 | 0.373 | 0.250 | 0.1 ms | 0 MB |
 | B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12 MB |
-| **B3 transformer (shipped)** | **0.524** | **0.589** | 0.113 | 45.5 ms | 311 MB |
+| **B3 transformer (shipped)** | **0.526** | **0.591** | **0.006** | 45.5 ms | 311 MB |
 
 Target from the plan: p95 ≤ 120 ms on 4 vCPU → **measured 45.5 ms**. Measured on this
 machine's 16 threads and on 4 threads, tokenisation included.
 
 ## Five things worth knowing (all measured, all written down)
 
-1. **The best model is the worst-calibrated.** B3 ranks emotions better than B2 by
-   +0.075 macro-F1, but its probabilities are less trustworthy (ECE 0.113 vs 0.054).
-   Temperature scaling barely helped, so this needs per-label calibration.
+1. **The best model was the worst-calibrated — and per-label isotonic fixed it.** Raw
+   B3 had ECE 0.113 against B2's 0.054: better ranking, worse probabilities. One
+   temperature barely helped (0.113); isotonic regression per label took it to
+   **0.006** with macro-F1 unchanged. Fitted on dev, curves shipped in the artifact.
 2. **int8 was rejected by our own gate.** Five quantisation recipes drifted 0.12–0.16
    in probability against a 0.01 tolerance. Ranking survived, probabilities did not — so
    fp32 ships. A gate caught it; without the gate it would have shipped as "int8".
-3. **The abstention state never fires.** Nothing in a 400-row pool fell under the 0.35
-   threshold, and gibberish comes back confident (`asdf qwer` → neutral 0.97). The
-   feature is implemented and tested but currently decorative — a consequence of (1).
+3. **The abstention state was decorative until the calibration was fixed.** Before it,
+   nothing in a 400-row pool fell under 0.35. After isotonic, **6.5% of test items**
+   abstain and the neutral tilted-head panel actually appears (verified in the UI).
+   Gibberish still comes back confident (`asdf qwer` → neutral 0.96), so an explicit
+   out-of-domain signal is still missing — that is the remaining gap, not the threshold.
 4. **Register is what breaks the model**, not dialect or gender. Formal/casual rewrites
    of the same sentiment change B3's top label 30% of the time; respellings ("dis",
    "dat") and an "As a woman…" clause barely move it. n = 10, so read it as a tripwire.
@@ -92,7 +95,9 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
 
 - **Human study** (10 people × 30 items, κ ≥ 0.5) — materials ready in
   `eval/reports/study_pack.csv`; needs people, not code.
-- **Per-label calibration** — the fix for findings 1 and 3; next real work item.
+- ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
+  0.006, abstention revived. What remains is an **out-of-domain signal**, which isotonic
+  cannot provide (gibberish is still 0.96 confident).
 - **int8 / fp16 serving** — meets size goals only if a recipe passes parity.
 - **More epochs** — dev F1 was still climbing at epoch 3 (0.376 → 0.392 → 0.404).
 - No claim of fairness from a 10-sentence probe, no claim of calibration, no claim that

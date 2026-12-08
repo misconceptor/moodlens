@@ -20,7 +20,7 @@ measurements.
 |---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
 | B2 tf-idf + 28 logistic regressions | 0.449 | 0.523 | **0.054** | 3.4 ms | 12.4 MB |
-| **B3 distilroberta, two heads** | **0.524** | **0.589** | 0.113 | 45.5 ms¹ | 311.1 MB |
+| **B3 distilroberta, two heads** | **0.526** | **0.591** | **0.006** | 10.4 ms warm / 45.5 ms at 4 threads¹ | 311.1 MB |
 
 ¹ ONNX RunTime, 4 threads, single request, tokenisation included (`make verify`).
 
@@ -28,10 +28,14 @@ Reading the table:
 
 - **B3 beats B2 by +0.075 macro-F1** and B1 by +0.206. The transformer earns its
   place on accuracy.
-- **B3 is the worst-calibrated of the three.** Its ranks are good, its probabilities
-  are not. Temperature scaling fitted on dev (T = 0.90) moved ECE 0.1225 → 0.1133,
-  i.e. barely. This is the single most important finding in this report: the model
-  that is best at ordering emotions is *least* reliable about how sure it is.
+- **B3 was the worst-calibrated of the three, until it was recalibrated.** Raw ECE was
+  0.1225; a single temperature (T = 0.90) barely moved it (0.1133). Per-label
+  isotonic regression, fitted on dev, took it to **0.006** — better than B2's 0.054 —
+  while macro-F1 held (0.5233 → 0.526 with thresholds re-tuned). The curves ship in
+  `artifacts/isotonic.json` and the serving path applies them; `/health` reports
+  `calibration: isotonic`. The lesson is in the *order* of those numbers: the model
+  that ranks best was the least trustworthy about confidence, and no amount of
+  threshold tuning would have revealed it.
 - **Per-label thresholds do most of the work.** At a 0.5 cutoff B3 scores 0.404 dev
   macro-F1; with dev-tuned per-label thresholds it is 0.524 on test. Any comparison
   that tunes one baseline and not the other is meaningless.
@@ -155,7 +159,7 @@ Pack generated (`study_pack.csv`, 30 stratified items), protocol written
 ([`human_study.md`](human_study.md)). Nothing in this report claims the face works;
 that is the one question test-set numbers cannot answer.
 
-## 8a. The abstention state never fires (found while building the study pack)
+## 8a. Abstention: dead, then revived by calibration
 
 The pack attempted to include items the model was unsure about and could not find any:
 across a 400-row GoEmotions pool, **every** top probability was ≥ 0.35. Probing
@@ -168,25 +172,33 @@ out-of-domain input makes the problem sharper:
 | `asdf qwer` | neutral 0.97 | neutral 0.72 |
 | `..........` | neutral 0.99 | neutral 0.72 |
 
-Both scorers answer gibberish with confident `neutral`. The abstention state is
-implemented, unit-tested with stubs, and reachable by the code path — but with either
-real model it is **unreachable in practice**. This is the calibration problem (ECE
-0.113) showing its teeth, not a threshold that needs nudging: lowering 0.35 to 0.30
-would change nothing, and raising it would just abstain on ordinary text.
+Both scorers answered gibberish with confident `neutral`, and no in-domain item came
+close to the threshold: the state was implemented, unit-tested and **unreachable**.
+That was the calibration problem showing its teeth, not a threshold in need of
+nudging — and per-label isotonic calibration (§1) fixed it:
 
-Consequences, stated rather than hidden:
+| mapping | abstention rate (test) | min top prob | median top prob |
+|---|---|---|---|
+| raw | 0.0% | 0.628 | 0.969 |
+| temperature 0.90 | 0.0% | 0.641 | 0.979 |
+| **isotonic** | **6.5%** | **0.141** | 0.619 |
 
-- the "this text is ambiguous" panel is currently **decorative** in normal use;
-- the study pack cannot test the "uncertain face looks non-committal" claim, because
-  there are no uncertain items to test;
-- the honest fixes are per-label isotonic calibration and an explicit out-of-domain
-  signal (unknown-token ratio, entropy), both listed as future work — **not** a
-  threshold retune, which would manufacture abstentions without fixing confidence.
+The UI now reaches the state for real. Example: *"Yeah that was inexcusable"* →
+`uncertain`, top label `neutral` at 0.165, face in the neutral tilted pose
+(`head_tilt 0.35`), both "ambiguous" notes rendered — verified in Chromium.
+
+What is **still** missing: gibberish remains confidently neutral (`asdf qwer` → 0.96,
+`..........` → 1.00). Isotonic only knows the in-domain confidence distribution, so
+out-of-domain input needs an explicit OOD signal (unknown-token ratio or predictive
+entropy) — future work. Abstention now works **inside** the distribution and still
+fails outside it; that is stated here rather than discovered by a user.
 
 ## 9. What this report does not claim
 
 - No claim of fairness. One crude surface probe with n = 10 is not an audit.
-- No claim of calibration. B3's ECE is 0.113 and temperature scaling did not fix it.
+- The calibration claim is **scoped**: ECE 0.006 on the GoEmotions test split,
+  fitted on dev, in-domain only. Confidence on out-of-domain text is not calibrated
+  at all (gibberish returns 0.96).
 - No claim of convergence. Three epochs, still improving when the run stopped.
 - No claim about the face's readability. That is the human study.
 - No claim that the app measures feelings. It estimates how text reads.

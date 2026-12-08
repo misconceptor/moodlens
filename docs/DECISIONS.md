@@ -229,6 +229,7 @@ and otherwise reports both numbers and skips. A gate that fails for a category e
 teaches people to ignore the gate.
 
 **D38. Better ranking does not mean better probabilities, and the card says so.**
+(Fixed by D45 — isotonic calibration — but the finding stands and is kept as written.)
 B3 macro-F1 0.524 vs B2's 0.449, but ECE 0.113 vs 0.054. Temperature scaling barely
 helped (0.1225 → 0.1133 at T=0.90), so the miscalibration is not a single global
 squeeze; per-label isotonic regression is the next thing to try. Until then the
@@ -288,16 +289,45 @@ only `model.onnx` serves. Container numbers: **cold start 3 s**, `/health` → `
 
 ## W5–W8 outcomes
 
-**D43. The abstention state is decorative with the shipped model, and the report says
-so.** Building the human-study pack could not find a single item under the 0.35
+**D43. The abstention state was decorative before calibration, and the report said
+so.** (Revived by D45: 6.5% of test items now abstain.) Building the human-study pack could not find a single item under the 0.35
 threshold in a 400-row pool, and probing out-of-domain input showed why: `asdf qwer` →
 `neutral` **0.97**, `..........` → `neutral` 0.99, `hmm` → `neutral` 0.71. B1 is no
 better (`ok` → 0.57). The state is implemented and unit-tested, and the UI branch is
 real — but no real input reaches it. Fixing this by moving the threshold would
 manufacture abstentions without repairing confidence, so the honest responses are
-per-label isotonic calibration (the ECE 0.113 problem) and an explicit out-of-domain
-signal (unknown-token ratio or predictive entropy). Both are future work; the report
-states plainly that the "this text is ambiguous" panel does not currently appear.
+per-label isotonic calibration (the ECE 0.113 problem — done in D45, which brought
+abstention back) and an explicit out-of-domain signal (unknown-token ratio or
+predictive entropy), which is still future work: gibberish remains confidently
+neutral even after calibration.
+
+**D45. Per-label isotonic calibration ships, and it supersedes temperature rather than
+composing with it.** The report's two ugliest findings were the same finding: raw B3 had
+ECE 0.1225 (worse than B2's 0.054) and its abstention state never fired, because it
+answered gibberish with 0.97 confidence. A single temperature barely moved ECE (0.1133).
+Per-label isotonic regression, fitted on dev and shipped as `artifacts/isotonic.json`,
+gives:
+
+| mapping | ECE (test) | abstention rate | min top prob | macro-F1 |
+|---|---|---|---|---|
+| raw | 0.1225 | 0.0% | 0.628 | 0.524 |
+| temperature 0.90 | 0.1133 | 0.0% | 0.641 | 0.523 |
+| **isotonic** | **0.0076** | **6.5%** | **0.141** | **0.526** |
+
+Three things this decision records because they were not obvious:
+
+1. **The corrections are alternatives, not stages.** The curves are fitted on raw
+   probabilities; composing temperature first fed them different inputs and *doubled*
+   gibberish confidence while cutting the abstention rate from 6.5% to 3.7%. The serving
+   path now applies one or the other, never both, and `/health` reports which.
+2. **Calibration changed the argmax on 28% of test items** (1,544 / 5,427) because
+   isotonic is only monotone *per label*. Macro-F1 did not drop (0.524 → 0.526, thresholds
+   re-tuned on calibrated dev), but a reordering this large is a fact worth stating rather
+   than discovering later in a diff of predictions.
+3. **It does not fix out-of-domain input.** `asdf qwer` is still `neutral` 0.96: isotonic
+   knows the in-domain confidence distribution and nothing else. An explicit OOD signal
+   remains the open item — and the report says so instead of implying calibration solved
+   everything.
 
 **D44. The bias probe inverted the expected result, so it was published as measured.**
 Register (formal/casual) is the fragility axis — B3 keeps its top-1 label on only 70% of

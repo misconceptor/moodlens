@@ -69,7 +69,7 @@ from. Deleting `training/artifacts/model.onnx` puts this back in charge, with
 |---|---|---|---|
 | GoEmotions test macro-F1 (dev-tuned thresholds) | 0.318 | 0.449 | **0.524** |
 | GoEmotions test micro-F1 | 0.373 | 0.523 | **0.589** |
-| ECE (15 bins, mean over labels) | 0.250 | **0.054** | 0.113 |
+| ECE (15 bins, mean over labels) | 0.250 | 0.054 | **0.006** |
 | p95 latency per request | 0.1 ms | 3.4 ms | 26.8 ms (45.5 ms at 4 threads) |
 | artifact size | 0 MB (in image) | 12.4 MB | 311.1 MB |
 | Golden set, 40 curated sentences, top-1 | **38/40 (95.0%)** | not run | 37/40 (92.5%) |
@@ -96,7 +96,7 @@ Three honest notes:
 | data | GoEmotions official split, 43,410 train / 5,426 dev / 5,427 test |
 | test macro-F1 | **0.524** (per-label thresholds tuned on dev) |
 | test micro-F1 | 0.589 |
-| ECE (test) | 0.113 after temperature scaling (0.1225 before, T=0.90) |
+| ECE (test) | **0.006** per-label isotonic (raw 0.1225; T=0.90 → 0.1133) |
 | Head B | valence Pearson r **0.778** vs the *weak* VAD targets (see caveat) |
 | artifact | ONNX fp32, 311 MB, p95 45.5 ms per request at 4 threads |
 | explanations | 32-step integrated gradients, ~2.4 s on CPU, on demand |
@@ -107,9 +107,10 @@ Three caveats that belong next to those numbers:
    priors (NRC-VAD needs a licence we cannot automate), so r = 0.778 measures agreement
    with weak supervision, not with human valence ratings. SemEval-2018 EI-reg would be
    the honest benchmark and is not wired in yet.
-2. **Calibration is worse than B2's** (0.113 vs 0.054) despite a much better macro-F1.
-   The model ranks well and reports its confidence poorly; one global temperature barely
-   helped, so per-label isotonic calibration is the fix to try next.
+2. **Calibration needed per-label work.** Raw ECE was 0.113 against B2's 0.054 despite a
+   better macro-F1: the model ranked well and reported its confidence badly. One global
+   temperature barely helped (0.1133); per-label isotonic regression took it to **0.006**
+   with macro-F1 unchanged. The curves are fitted on dev and shipped in the artifact.
 3. **Training had not converged.** Dev macro-F1 at a 0.5 cutoff rose 0.376 → 0.392 →
    0.404 across the three epochs — still climbing. More epochs (and AMP + dynamic
    padding, which would fix the 85 ex/s throughput) are the obvious next step, and are
@@ -136,13 +137,13 @@ quantisation recipe that passes.
 If `max(prob) < 0.35`, the response is `state: "uncertain"`, the face goes to a
 neutral tilted-head pose, and the UI says the text is ambiguous instead of guessing.
 
-**Measured caveat (REPORT §8a): with the shipped model this state never fires.** On a
-400-row GoEmotions test pool every top probability was ≥ 0.35, and out-of-domain input
-is answered confidently too — `asdf qwer` → `neutral` 0.97, `..........` → `neutral`
-0.99. The logic is implemented and unit-tested, but in practice it is decorative. That
-is the calibration failure (ECE 0.113) rather than a threshold in need of nudging:
-the fixes are per-label isotonic calibration and an explicit out-of-domain signal,
-not moving the cutoff.
+**It now fires — but only inside the data distribution.** Before calibration, no item
+in a 400-row pool reached the threshold; after per-label isotonic calibration **6.5% of
+GoEmotions test items** abstain and the neutral tilted-head pose appears for real
+(verified in the UI). Out-of-domain input is still over-confident: `asdf qwer` →
+`neutral` 0.96, `..........` → `neutral` 1.00. Isotonic only knows the in-domain
+confidence distribution, so an explicit OOD signal remains future work. A confident
+answer on nonsense is not evidence that the model understood it.
 
 ## Fairness and bias
 

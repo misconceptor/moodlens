@@ -19,13 +19,13 @@ finished product. Being precise about what exists:
 |---|---|
 | FastAPI app, all §6 endpoints, SSE arc stream | **working** |
 | 28-label mapping, 7 archetypes, 12-param face rig, emoji table | **working, validated at boot** |
-| Calibrated abstention ("this text is ambiguous") | **implemented and tested, but never fires with the shipped model** — see REPORT §8a |
+| Calibrated abstention ("this text is ambiguous") | **working** — 6.5% of GoEmotions test items abstain after isotonic calibration; OOD input still over-confident |
 | Crisis guardrail + supportive panel | **working** |
 | SQLite store, session history, 30-day retention job, feedback | **working** |
 | Token-attribution explanations | **working**, integrated gradients on the real model |
 | B1 baseline (VADER → 28 labels) | **working**, also the runtime fallback — macro-F1 **0.318** |
 | B2 (TF-IDF + logreg) | **working** — macro-F1 **0.449**, micro-F1 0.523, ECE **0.054** |
-| B3 distilroberta, two heads | **working and serving** — macro-F1 **0.524**, micro-F1 0.589, ECE 0.113 |
+| B3 distilroberta, two heads | **working and serving** — macro-F1 **0.526**, micro-F1 0.591, ECE **0.006** |
 | GoEmotions data pipeline | **working** — 43,410 / 5,426 / 5,427 |
 | ONNX export + parity gate | **working** — fp32 matches torch exactly; int8 rejected at 0.162 drift |
 | Frontend (React/Vite) | working: Studio, Arc, Journal, About — served by the real model |
@@ -150,7 +150,7 @@ recomputed locally from the artifacts:
 |---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
 | B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12.4 MB |
-| **B3 distilroberta (onnx)** | **0.524** | **0.589** | 0.113 | 26.8 ms | 311.1 MB |
+| **B3 distilroberta (onnx)** | **0.526** | **0.591** | **0.006** | 10.4 ms | 311.1 MB |
 
 Reproduce with `make eval B3=1`; the numbers, per-label table and interpretation
 live in [`eval/reports/baselines.md`](eval/reports/baselines.md). Artifact parity and
@@ -158,11 +158,11 @@ latency: `make verify` → `eval/reports/artifact_check.json`.
 
 Four findings the table alone would hide:
 
-1. **B3 ranks better but is calibrated worse than B2** (ECE 0.113 vs 0.054). The
-transformer gets the ordering right and the probabilities wrong-ish; temperature
-0.90 barely helped (0.1225 → 0.1133), so this needs per-label isotonic calibration,
-not one global scalar. "Better F1 ⇒ better probabilities" is false and the report
-says so with numbers.
+1. **B3 ranked better but was calibrated worse than B2** (raw ECE 0.113 vs 0.054),
+and per-label isotonic regression fixed it: **0.006**, macro-F1 unchanged, thresholds
+re-tuned. One global temperature barely helped (0.1133) — the miscalibration was per
+label, which is the point. "Better F1 ⇒ better probabilities" was false, and the fix
+was calibration rather than a nudge to the threshold.
 2. **Tuned thresholds do most of the work for B3**: dev macro-F1 at a 0.5 cutoff was
 0.404 after 3 epochs; with per-label thresholds on test it is 0.524. Comparing a
 transformer at 0.5 against a tuned baseline is the standard way to overstate a win.
