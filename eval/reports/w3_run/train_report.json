@@ -1,0 +1,79 @@
+{
+  "model_version": "distilroberta-base-goemotions-v1",
+  "git_sha": "unknown",
+  "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.6",
+    "device": "cuda",
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "cpu_count": 2
+  },
+  "config": {
+    "backbone": "distilroberta-base",
+    "max_len": 128,
+    "seed": 42,
+    "lr": 2e-05,
+    "weight_decay": 0.01,
+    "epochs": 3,
+    "batch_size": 16,
+    "warmup_ratio": 0.1,
+    "head_b_weight": 0.3,
+    "grad_clip": 1.0
+  },
+  "splits": {
+    "train": 43410,
+    "dev": 5426
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 0.7329,
+      "dev_loss": 0.5449,
+      "seconds": 519.4,
+      "macro_f1_at_0.5": 0.3758692918816931,
+      "micro_f1_at_0.5": 0.4297561376139256,
+      "valence_pearson": 0.7615,
+      "valence_mae": 0.2469,
+      "arousal_mae": 0.0986
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.5013,
+      "dev_loss": 0.5036,
+      "seconds": 524.7,
+      "macro_f1_at_0.5": 0.3922589177130545,
+      "micro_f1_at_0.5": 0.42692369737054364,
+      "valence_pearson": 0.7747,
+      "valence_mae": 0.2404,
+      "arousal_mae": 0.0954
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.4293,
+      "dev_loss": 0.5012,
+      "seconds": 524.1,
+      "macro_f1_at_0.5": 0.40413034551125243,
+      "micro_f1_at_0.5": 0.4404456590287997,
+      "valence_pearson": 0.7776,
+      "valence_mae": 0.239,
+      "arousal_mae": 0.0942
+    }
+  ],
+  "best": {
+    "epoch": 3,
+    "macro_f1_at_0.5": 0.40413034551125243,
+    "micro_f1_at_0.5": 0.4404456590287997,
+    "valence_pearson": 0.7776,
+    "valence_mae": 0.239,
+    "arousal_mae": 0.0942
+  },
+  "artifacts": {
+    "torch/two_head.pt": "64ae16eeeb0ce4e05b2651d09bae91571fcd0f2d51019f7d89f4495814be2a70",
+    "torch/two_head.json": "a4d86469ec3254c876378ebea04895d1a221093ea513e426a75d956c772f551d"
+  },
+  "elapsed_s": 1583.0,
+  "finished_at": "2026-12-08T07:34:45Z"
+}

@@ -1,0 +1,413 @@
+{
+  "temperature": 0.9,
+  "fitted_on": "dev",
+  "metric": "multilabel-bce",
+  "ece_before": 0.1225,
+  "ece_after": 0.1133,
+  "dev": {
+    "macro_f1": 0.5383092453663354,
+    "micro_f1": 0.5949839914621131,
+    "precision_micro": 0.5178820250812819,
+    "recall_micro": 0.6990595611285266,
+    "per_label": {
+      "admiration": {
+        "precision": 0.6937,
+        "recall": 0.7705,
+        "f1": 0.7301,
+        "support": 488
+      },
+      "amusement": {
+        "precision": 0.7395,
+        "recall": 0.8713,
+        "f1": 0.8,
+        "support": 303
+      },
+      "anger": {
+        "precision": 0.4151,
+        "recall": 0.5641,
+        "f1": 0.4783,
+        "support": 195
+      },
+      "annoyance": {
+        "precision": 0.2929,
+        "recall": 0.5974,
+        "f1": 0.3931,
+        "support": 303
+      },
+      "approval": {
+        "precision": 0.3995,
+        "recall": 0.4005,
+        "f1": 0.4,
+        "support": 397
+      },
+      "caring": {
+        "precision": 0.4583,
+        "recall": 0.5752,
+        "f1": 0.5101,
+        "support": 153
+      },
+      "confusion": {
+        "precision": 0.3268,
+        "recall": 0.5526,
+        "f1": 0.4108,
+        "support": 152
+      },
+      "curiosity": {
+        "precision": 0.4434,
+        "recall": 0.7581,
+        "f1": 0.5595,
+        "support": 248
+      },
+      "desire": {
+        "precision": 0.4423,
+        "recall": 0.5974,
+        "f1": 0.5083,
+        "support": 77
+      },
+      "disappointment": {
+        "precision": 0.284,
+        "recall": 0.4479,
+        "f1": 0.3476,
+        "support": 163
+      },
+      "disapproval": {
+        "precision": 0.3128,
+        "recall": 0.6438,
+        "f1": 0.4211,
+        "support": 292
+      },
+      "disgust": {
+        "precision": 0.3514,
+        "recall": 0.5361,
+        "f1": 0.4245,
+        "support": 97
+      },
+      "embarrassment": {
+        "precision": 0.5833,
+        "recall": 0.6,
+        "f1": 0.5915,
+        "support": 35
+      },
+      "excitement": {
+        "precision": 0.3308,
+        "recall": 0.4583,
+        "f1": 0.3843,
+        "support": 96
+      },
+      "fear": {
+        "precision": 0.6735,
+        "recall": 0.7333,
+        "f1": 0.7021,
+        "support": 90
+      },
+      "gratitude": {
+        "precision": 0.9249,
+        "recall": 0.8939,
+        "f1": 0.9091,
+        "support": 358
+      },
+      "grief": {
+        "precision": 0.3043,
+        "recall": 0.5385,
+        "f1": 0.3889,
+        "support": 13
+      },
+      "joy": {
+        "precision": 0.5774,
+        "recall": 0.564,
+        "f1": 0.5706,
+        "support": 172
+      },
+      "love": {
+        "precision": 0.6918,
+        "recall": 0.9087,
+        "f1": 0.7856,
+        "support": 252
+      },
+      "nervousness": {
+        "precision": 0.3226,
+        "recall": 0.4762,
+        "f1": 0.3846,
+        "support": 21
+      },
+      "optimism": {
+        "precision": 0.576,
+        "recall": 0.5981,
+        "f1": 0.5869,
+        "support": 209
+      },
+      "pride": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.6667,
+        "support": 15
+      },
+      "realization": {
+        "precision": 0.3137,
+        "recall": 0.252,
+        "f1": 0.2795,
+        "support": 127
+      },
+      "relief": {
+        "precision": 0.4167,
+        "recall": 0.2778,
+        "f1": 0.3333,
+        "support": 18
+      },
+      "remorse": {
+        "precision": 0.6559,
+        "recall": 0.8971,
+        "f1": 0.7578,
+        "support": 68
+      },
+      "sadness": {
+        "precision": 0.4444,
+        "recall": 0.6434,
+        "f1": 0.5257,
+        "support": 143
+      },
+      "surprise": {
+        "precision": 0.4145,
+        "recall": 0.7519,
+        "f1": 0.5344,
+        "support": 129
+      },
+      "neutral": {
+        "precision": 0.5968,
+        "recall": 0.8131,
+        "f1": 0.6884,
+        "support": 1766
+      }
+    }
+  },
+  "test": {
+    "macro_f1": 0.5242510271533541,
+    "micro_f1": 0.5892039041232322,
+    "precision_micro": 0.5081310123683005,
+    "recall_micro": 0.701058619055143,
+    "per_label": {
+      "admiration": {
+        "precision": 0.6691,
+        "recall": 0.7421,
+        "f1": 0.7037,
+        "support": 504
+      },
+      "amusement": {
+        "precision": 0.7702,
+        "recall": 0.9015,
+        "f1": 0.8307,
+        "support": 264
+      },
+      "anger": {
+        "precision": 0.4077,
+        "recall": 0.5354,
+        "f1": 0.4629,
+        "support": 198
+      },
+      "annoyance": {
+        "precision": 0.271,
+        "recall": 0.5437,
+        "f1": 0.3617,
+        "support": 320
+      },
+      "approval": {
+        "precision": 0.4177,
+        "recall": 0.4986,
+        "f1": 0.4545,
+        "support": 351
+      },
+      "caring": {
+        "precision": 0.3841,
+        "recall": 0.4296,
+        "f1": 0.4056,
+        "support": 135
+      },
+      "confusion": {
+        "precision": 0.3148,
+        "recall": 0.6275,
+        "f1": 0.4192,
+        "support": 153
+      },
+      "curiosity": {
+        "precision": 0.4699,
+        "recall": 0.7958,
+        "f1": 0.5908,
+        "support": 284
+      },
+      "desire": {
+        "precision": 0.5465,
+        "recall": 0.5663,
+        "f1": 0.5562,
+        "support": 83
+      },
+      "disappointment": {
+        "precision": 0.252,
+        "recall": 0.4106,
+        "f1": 0.3123,
+        "support": 151
+      },
+      "disapproval": {
+        "precision": 0.2802,
+        "recall": 0.6854,
+        "f1": 0.3978,
+        "support": 267
+      },
+      "disgust": {
+        "precision": 0.4259,
+        "recall": 0.561,
+        "f1": 0.4842,
+        "support": 123
+      },
+      "embarrassment": {
+        "precision": 0.4722,
+        "recall": 0.4595,
+        "f1": 0.4658,
+        "support": 37
+      },
+      "excitement": {
+        "precision": 0.3576,
+        "recall": 0.5728,
+        "f1": 0.4403,
+        "support": 103
+      },
+      "fear": {
+        "precision": 0.5172,
+        "recall": 0.7692,
+        "f1": 0.6186,
+        "support": 78
+      },
+      "gratitude": {
+        "precision": 0.9273,
+        "recall": 0.9062,
+        "f1": 0.9167,
+        "support": 352
+      },
+      "grief": {
+        "precision": 0.25,
+        "recall": 0.6667,
+        "f1": 0.3636,
+        "support": 6
+      },
+      "joy": {
+        "precision": 0.6069,
+        "recall": 0.6522,
+        "f1": 0.6287,
+        "support": 161
+      },
+      "love": {
+        "precision": 0.7288,
+        "recall": 0.9034,
+        "f1": 0.8068,
+        "support": 238
+      },
+      "nervousness": {
+        "precision": 0.3333,
+        "recall": 0.4348,
+        "f1": 0.3774,
+        "support": 23
+      },
+      "optimism": {
+        "precision": 0.5174,
+        "recall": 0.5591,
+        "f1": 0.5375,
+        "support": 186
+      },
+      "pride": {
+        "precision": 0.6364,
+        "recall": 0.4375,
+        "f1": 0.5185,
+        "support": 16
+      },
+      "realization": {
+        "precision": 0.2797,
+        "recall": 0.2276,
+        "f1": 0.251,
+        "support": 145
+      },
+      "relief": {
+        "precision": 0.3636,
+        "recall": 0.3636,
+        "f1": 0.3636,
+        "support": 11
+      },
+      "remorse": {
+        "precision": 0.5368,
+        "recall": 0.9107,
+        "f1": 0.6755,
+        "support": 56
+      },
+      "sadness": {
+        "precision": 0.4712,
+        "recall": 0.5769,
+        "f1": 0.5187,
+        "support": 156
+      },
+      "surprise": {
+        "precision": 0.4242,
+        "recall": 0.695,
+        "f1": 0.5269,
+        "support": 141
+      },
+      "neutral": {
+        "precision": 0.5989,
+        "recall": 0.8131,
+        "f1": 0.6898,
+        "support": 1787
+      }
+    }
+  },
+  "threshold_grid": "0.05..0.95 step 0.01, per-label F1 on dev",
+  "temperature_grid": [
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    1.0,
+    1.05,
+    1.1,
+    1.15,
+    1.2,
+    1.25,
+    1.3,
+    1.35,
+    1.4,
+    1.45,
+    1.5,
+    1.55,
+    1.6,
+    1.65,
+    1.7,
+    1.75,
+    1.8,
+    1.85,
+    1.9,
+    1.95,
+    2.0,
+    2.05,
+    2.1,
+    2.15,
+    2.2,
+    2.25,
+    2.3,
+    2.35,
+    2.4,
+    2.45,
+    2.5,
+    2.55,
+    2.6,
+    2.65,
+    2.7,
+    2.75,
+    2.8,
+    2.85,
+    2.9,
+    2.95,
+    3.0
+  ]
+}

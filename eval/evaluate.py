@@ -53,6 +53,46 @@ def score_b2(pipeline, texts: list[str]) -> np.ndarray:
     return np.asarray(pipeline.predict_proba(texts), dtype=float)
 
 
+def score_onnx_batch(artifacts_dir: Path, texts: list[str], batch: int = 64) -> np.ndarray:
+    """Batched ONNX scoring for evaluation (the serving path is single-text).
+
+    Batching does not change the arithmetic, only the number of session calls; the
+    per-request latency quoted in the report comes from ``eval/verify_artifacts.py``,
+    which measures the real single-request path.
+    """
+    import onnxruntime as ort
+    from transformers import AutoTokenizer
+
+    with (artifacts_dir / "calibration.json").open(encoding="utf-8") as handle:
+        temperature = float(json.load(handle).get("temperature", 1.0))
+
+    session = ort.InferenceSession(
+        str(artifacts_dir / "model.onnx"), providers=["CPUExecutionProvider"]
+    )
+    tokenizer = AutoTokenizer.from_pretrained(str(artifacts_dir))
+    input_names = [item.name for item in session.get_inputs()]
+    probs: list[np.ndarray] = []
+
+    for start in range(0, len(texts), batch):
+        encoded = tokenizer(
+            texts[start : start + batch],
+            return_tensors="np",
+            truncation=True,
+            max_length=128,
+            padding=True,
+        )
+        feeds = {
+            "input_ids": encoded["input_ids"].astype(np.int64),
+            "attention_mask": encoded["attention_mask"].astype(np.int64),
+        }
+        if "token_type_ids" in input_names:
+            feeds["token_type_ids"] = np.zeros_like(feeds["input_ids"])
+        logits = np.asarray(session.run(None, feeds)[0], dtype=float)
+        probs.append(1.0 / (1.0 + np.exp(-logits / temperature)))
+
+    return np.vstack(probs)
+
+
 def evaluate_baseline(
     name: str,
     labels: list[str],
@@ -102,17 +142,20 @@ def evaluate_baseline(
     return detail, row
 
 
-def per_label_table(detail_b1: dict, detail_b2: dict, labels: list[str]) -> str:
-    lines = [
-        "| label | support | B1 F1 | B2 F1 | B2 − B1 |",
-        "|---|---|---|---|---|",
-    ]
+def per_label_table(details: dict[str, dict], labels: list[str]) -> str:
+    """One row per label, one F1 column per baseline, plus the best-vs-rest delta."""
+    names = list(details)
+    header = "| label | support | " + " | ".join(names) + " | best − B2 |"
+    lines = [header, "|" + "---|" * (len(names) + 3)]
     for label in labels:
-        b1 = detail_b1["test_tuned"]["per_label"][label]
-        b2 = detail_b2["test_tuned"]["per_label"][label]
+        cells = [f"{details[name]['test_tuned']['per_label'][label]['f1']:.3f}" for name in names]
+        support = details[names[0]]["test_tuned"]["per_label"][label]["support"]
+        best = max(
+            float(details[name]["test_tuned"]["per_label"][label]["f1"]) for name in names
+        )
+        reference = float(details["B2 tf-idf + logreg"]["test_tuned"]["per_label"][label]["f1"])
         lines.append(
-            f"| {label} | {b1['support']} | {b1['f1']:.3f} | {b2['f1']:.3f} | "
-            f"{b2['f1'] - b1['f1']:+.3f} |"
+            f"| {label} | {support} | " + " | ".join(cells) + f" | {best - reference:+.3f} |"
         )
     return "\n".join(lines)
 
@@ -120,6 +163,7 @@ def per_label_table(detail_b1: dict, detail_b2: dict, labels: list[str]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample", type=int, default=0, help="rows per split (0 = all)")
+    parser.add_argument("--with-b3", action="store_true", help="also score the ONNX artifact")
     parser.add_argument("--out", type=Path, default=REPORT_DIR)
     args = parser.parse_args()
 
@@ -173,6 +217,36 @@ def main() -> int:
     table = metrics.markdown_table([b1_row, b2_row])
     delta = b2_row.macro_f1 - b1_row.macro_f1
 
+    details = {"B1 lexicon (VADER + cues)": b1_detail, "B2 tf-idf + logreg": b2_detail}
+
+    if args.with_b3:
+        artifacts = REPO_ROOT / "training" / "artifacts"
+        if not (artifacts / "model.onnx").exists():
+            raise SystemExit("--with-b3 needs training/artifacts/model.onnx")
+        print("scoring B3 (onnx artifact)…")
+        b3_dev = score_onnx_batch(artifacts, dev_texts)
+        b3_test = score_onnx_batch(artifacts, test_texts)
+        from app.config import Settings
+        from app.ml.predictor import OnnxPredictor
+
+        predictor, _reason = OnnxPredictor.try_create(Settings(artifacts_dir=artifacts))
+        if predictor is None:
+            raise SystemExit("could not load the ONNX predictor")
+        b3_detail, b3_row = evaluate_baseline(
+            "B3 distilroberta (onnx)",
+            labels,
+            dev,
+            test,
+            b3_dev,
+            b3_test,
+            predict_one=lambda text: predictor.predict(text, explain=False).probs,
+            size_mb=(artifacts / "model.onnx").stat().st_size / (1024 * 1024),
+            notes="3 epochs on T4, mean-pooled",
+            sample=args.sample or 120,
+        )
+        details["B3 distilroberta (onnx)"] = b3_detail
+        table = metrics.markdown_table([b1_row, b2_row, b3_row])
+
     markdown = "\n".join(
         [
             "# Baseline comparison (B1 vs B2)",
@@ -205,7 +279,7 @@ def main() -> int:
             "",
             "## Per-label F1",
             "",
-            per_label_table(b1_detail, b2_detail, labels),
+            per_label_table(details, labels),
             "",
             "## Reproduce",
             "",
@@ -221,7 +295,7 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "baselines.md").write_text(markdown, encoding="utf-8")
     (args.out / "baselines.json").write_text(
-        json.dumps({"B1": b1_detail, "B2": b2_detail}, indent=2) + "\n", encoding="utf-8"
+        json.dumps(details, indent=2) + "\n", encoding="utf-8"
     )
 
     print()

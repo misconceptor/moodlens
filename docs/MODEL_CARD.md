@@ -1,7 +1,7 @@
 # Model card — MoodLens
 
-**Version:** `vader-baseline-b1` (serving today) · `b2-tfidf-lr-v1` (reference
-baseline) · `distilroberta-goemotions-v1` (planned, W3–W4)
+**Serving:** `distilroberta-base-goemotions-v1` (ONNX fp32) · **fallback:**
+`vader-baseline-b1` · **reference baseline:** `b2-tfidf-lr-v1`
 **Last updated:** 2026-12-02
 **Owner:** single maintainer, portfolio project
 
@@ -47,9 +47,11 @@ Known domain gap, stated in advance: Reddit comments are not a diary entry, a
 support ticket or a chat with a friend. Register, length and dialect all differ.
 The model card will report the gap rather than explain it away.
 
-## Current model: B1 lexicon baseline
+## B1: the runtime fallback
 
-What actually serves requests today.
+Serves when the transformer artifacts are absent; also the floor the project started
+from. Deleting `training/artifacts/model.onnx` puts this back in charge, with
+`degraded: true` on every response.
 
 | Property | Value |
 |---|---|
@@ -63,14 +65,14 @@ What actually serves requests today.
 
 ### Measured behaviour
 
-| Test | B1 lexicon (serving) | B2 tf-idf + LR |
-|---|---|---|
-| GoEmotions test macro-F1 (dev-tuned thresholds) | **0.318** | **0.449** |
-| GoEmotions test micro-F1 | 0.373 | 0.523 |
-| ECE (15 bins, mean over labels) | 0.250 | 0.054 |
-| p95 latency per example | 0.1 ms | 4.2 ms |
-| artifact size | 0 MB (in the image) | 12.4 MB |
-| Golden set, 40 curated sentences, top-1 | 38/40 (95.0%) | not run |
+| Test | B1 lexicon | B2 tf-idf | B3 distilroberta |
+|---|---|---|---|
+| GoEmotions test macro-F1 (dev-tuned thresholds) | 0.318 | 0.449 | **0.524** |
+| GoEmotions test micro-F1 | 0.373 | 0.523 | **0.589** |
+| ECE (15 bins, mean over labels) | 0.250 | **0.054** | 0.113 |
+| p95 latency per request | 0.1 ms | 3.4 ms | 26.8 ms (45.5 ms at 4 threads) |
+| artifact size | 0 MB (in image) | 12.4 MB | 311.1 MB |
+| Golden set, 40 curated sentences, top-1 | **38/40 (95.0%)** | not run | 37/40 (92.5%) |
 
 Full per-label table: [`eval/reports/baselines.md`](../eval/reports/baselines.md).
 
@@ -85,23 +87,49 @@ Three honest notes:
    scores *look* like probabilities and are not, which is why abstention exists and
    why no calibration claim is ever attached to the fallback path.
 
-### Why B2 is built but not serving
+### B3: the serving model (distilroberta, two heads)
 
-B2 is measurably better than B1 on every metric, yet the runtime fallback stays B1
-by design (§3.5: *the lexicon* is the degradation floor). Serving B2 would mean a
-12 MB pickle loaded at boot and a second code path for tokenisation; the transformer
-that lands in W3/W4 replaces both. B2's job was to establish what "learned from
-data" is worth on this task before spending GPU-free CPU on a transformer — the
-answer is +0.131 macro-F1, which also sets the bar B3 has to clear.
+| property | value |
+|---|---|
+| method | `distilroberta-base` + mean-pooled 28-way emotion head + (valence, arousal) head |
+| training | Colab T4, 3 epochs, batch 16, lr 2e-5, 26 min wall clock, 85 ex/s |
+| data | GoEmotions official split, 43,410 train / 5,426 dev / 5,427 test |
+| test macro-F1 | **0.524** (per-label thresholds tuned on dev) |
+| test micro-F1 | 0.589 |
+| ECE (test) | 0.113 after temperature scaling (0.1225 before, T=0.90) |
+| Head B | valence Pearson r **0.778** vs the *weak* VAD targets (see caveat) |
+| artifact | ONNX fp32, 311 MB, p95 45.5 ms per request at 4 threads |
+| explanations | 32-step integrated gradients, ~2.4 s on CPU, on demand |
 
-### Observed failure modes (from the golden set and manual probing)
+Three caveats that belong next to those numbers:
 
-| Input | Result | Why |
-|---|---|---|
-| "wait, what? I don't understand what you mean at all" | `neutral` | negation kills the VADER signal; "understand" is not a cue |
-| "I feel awful about letting them down." | `disapproval` | "awful" is a disapproval cue; "letting … down" is not modelled |
-| Sarcasm ("great, another Monday") | positive labels | systematically mismeasured; accepted as a limitation |
-| Text with no cue words but strong sentiment | collapses to `neutral` | the scorer needs lexical evidence |
+1. **Head B has no gold labels.** Valence/arousal were supervised on per-emotion VAD
+   priors (NRC-VAD needs a licence we cannot automate), so r = 0.778 measures agreement
+   with weak supervision, not with human valence ratings. SemEval-2018 EI-reg would be
+   the honest benchmark and is not wired in yet.
+2. **Calibration is worse than B2's** (0.113 vs 0.054) despite a much better macro-F1.
+   The model ranks well and reports its confidence poorly; one global temperature barely
+   helped, so per-label isotonic calibration is the fix to try next.
+3. **Training had not converged.** Dev macro-F1 at a 0.5 cutoff rose 0.376 → 0.392 →
+   0.404 across the three epochs — still climbing. More epochs (and AMP + dynamic
+   padding, which would fix the 85 ex/s throughput) are the obvious next step, and are
+   deliberately not applied retroactively so this artifact stays reproducible.
+
+### Why int8 does not serve
+
+The spec asks for a quantised graph. The export was produced, measured, and **rejected**:
+
+| variant | max abs prob delta vs torch | top-1 agreement | size | verdict |
+|---|---|---|---|---|
+| fp32 | **0.000000** | 1.00 | 311 MB | **shipped** |
+| int8, all ops | 0.1621 | 1.00 | 78 MB | rejected by parity gate |
+| int8, MatMul only | 0.1439 | 0.94 | 190 MB | rejected, and worse on both axes |
+
+Ranking survives quantisation; probabilities do not. Since the app's abstention state and
+emoji suppression both read probabilities, shipping a 0.16-drift graph would have made
+the uncertainty logic meaningless while looking like an optimisation. fp32 at 45.5 ms
+p95 on 4 threads is inside the 120 ms target, so nothing is lost by waiting for a
+quantisation recipe that passes.
 
 ## Abstention
 

@@ -201,3 +201,37 @@ calibration step silently ran on CPU on the first Colab run (model loaded, never
 moved) — invisible until a 30-minute hang. Every script now resolves the device
 explicitly and prints it in its first line, and `train_report.json` records it, so a
 slow run can never be mistaken for a fast one.
+
+## First real model (W3 results)
+
+**D35. Explanations are on demand, because 32-step IG costs 1.9 s.** Measured on the
+serving path: 14–18 ms per request with `explain=false`, 1.87–1.94 s with IG. Running
+that on every debounced keystroke would make the Studio page feel broken while
+producing attributions nobody asked for. The API keeps the spec's method unchanged
+(32 steps, zero baseline); the UI just stops requesting it until the user presses
+"Explain this". Cutting IG_STEPS to make the number look better was the alternative
+and would have quietly changed what §3.7 specifies.
+
+**D36. int8 was rejected by our own parity gate, and the obvious fix made it worse.**
+int8 (all ops): 0.162 max |Δprob|, top-1 1.00, 78 MB. MatMul-only + per-channel:
+0.144, top-1 **0.94**, 190 MB — worse on both axes, killing the "quantise the
+embedding Gather" theory. Since abstention and emoji suppression both read
+probabilities, a 0.16-drift graph would have made the uncertainty logic decorative.
+fp32 ships: 311 MB, p95 45.5 ms at 4 threads, well inside the 120 ms target. The gate
+is the only reason this is a paragraph instead of a silent degradation.
+
+**D37. The golden set favours B1 by construction, so the gate now refuses
+cross-scorer comparisons.** B3 scores 92.5% on the 40 curated sentences against B1's
+95%, while beating B1 by +0.206 macro-F1 on GoEmotions: I wrote those 40 sentences
+around B1's cue list. The gate used to compare any run against a recorded baseline and
+called B3 a regression. It now compares only when the scorer matches the recorded one
+and otherwise reports both numbers and skips. A gate that fails for a category error
+teaches people to ignore the gate.
+
+**D38. Better ranking does not mean better probabilities, and the card says so.**
+B3 macro-F1 0.524 vs B2's 0.449, but ECE 0.113 vs 0.054. Temperature scaling barely
+helped (0.1225 → 0.1133 at T=0.90), so the miscalibration is not a single global
+squeeze; per-label isotonic regression is the next thing to try. Until then the
+transformer's probabilities are described as good enough to rank with, not to bet on —
+which is also why the abstention threshold stayed at 0.35 rather than being retuned to
+make the demo feel better.

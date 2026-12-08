@@ -1,0 +1,61 @@
+{
+  "model_version": "distilroberta-base-goemotions-v1",
+  "backbone": "distilroberta-base",
+  "labels": 28,
+  "max_len": 128,
+  "pooling": "mean",
+  "opset": 17,
+  "quantization": "dynamic int8",
+  "tokenizer_files": [
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.json",
+    "merges.txt",
+    "special_tokens_map.json"
+  ],
+  "sizes_mb": {
+    "fp32": 311.15,
+    "int8": 78.03,
+    "shipped": 311.15
+  },
+  "parity": {
+    "int8": {
+      "samples": 16,
+      "max_abs_prob_delta": 0.162076,
+      "top1_agreement": 1.0
+    },
+    "fp32": {
+      "samples": 16,
+      "max_abs_prob_delta": 1e-06,
+      "top1_agreement": 1.0
+    }
+  },
+  "shipped_precision": "fp32-fallback",
+  "temperature": 0.9,
+  "thresholds_present": true,
+  "dev_best": {
+    "epoch": 3,
+    "macro_f1_at_0.5": 0.40413034551125243,
+    "micro_f1_at_0.5": 0.4404456590287997,
+    "valence_pearson": 0.7776,
+    "valence_mae": 0.239,
+    "arousal_mae": 0.0942
+  },
+  "trained_environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.6",
+    "device": "cuda",
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "cpu_count": 2
+  },
+  "trained_git_sha": "unknown",
+  "exported_git_sha": "unknown",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.6",
+    "onnxruntime": "1.32.0"
+  }
+}

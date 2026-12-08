@@ -12,7 +12,8 @@ tuning on dev, and the same test split. Thresholds are never tuned on test.
 | baseline | macro-F1 | micro-F1 | ECE | p95 latency | size | notes |
 |---|---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB | no training, ships in the image |
-| B2 tf-idf + logreg | 0.449 | 0.523 | 0.054 | 4.2 ms | 12.4 MB | word 1-2 grams, 28 binary LR |
+| B2 tf-idf + logreg | 0.449 | 0.523 | 0.054 | 3.4 ms | 12.4 MB | word 1-2 grams, 28 binary LR |
+| B3 distilroberta (onnx) | 0.524 | 0.589 | 0.113 | 26.8 ms | 311.1 MB | 3 epochs on T4, mean-pooled |
 
 **B2 − B1 macro-F1: +0.132**
 
@@ -27,36 +28,36 @@ tuning on dev, and the same test split. Thresholds are never tuned on test.
 
 ## Per-label F1
 
-| label | support | B1 F1 | B2 F1 | B2 − B1 |
-|---|---|---|---|---|
-| admiration | 504 | 0.368 | 0.624 | +0.256 |
-| amusement | 264 | 0.669 | 0.787 | +0.117 |
-| anger | 198 | 0.240 | 0.419 | +0.179 |
-| annoyance | 320 | 0.229 | 0.290 | +0.061 |
-| approval | 351 | 0.165 | 0.275 | +0.110 |
-| caring | 135 | 0.093 | 0.263 | +0.170 |
-| confusion | 153 | 0.161 | 0.395 | +0.234 |
-| curiosity | 284 | 0.205 | 0.374 | +0.169 |
-| desire | 83 | 0.281 | 0.375 | +0.094 |
-| disappointment | 151 | 0.131 | 0.223 | +0.092 |
-| disapproval | 267 | 0.160 | 0.307 | +0.148 |
-| disgust | 123 | 0.247 | 0.472 | +0.226 |
-| embarrassment | 37 | 0.170 | 0.320 | +0.150 |
-| excitement | 103 | 0.301 | 0.319 | +0.018 |
-| fear | 78 | 0.327 | 0.654 | +0.327 |
-| gratitude | 352 | 0.843 | 0.904 | +0.060 |
-| grief | 6 | 0.353 | 0.462 | +0.109 |
-| joy | 161 | 0.379 | 0.554 | +0.174 |
-| love | 238 | 0.689 | 0.765 | +0.076 |
-| nervousness | 23 | 0.278 | 0.121 | -0.157 |
-| optimism | 186 | 0.440 | 0.581 | +0.141 |
-| pride | 16 | 0.357 | 0.417 | +0.060 |
-| realization | 145 | 0.139 | 0.290 | +0.151 |
-| relief | 11 | 0.000 | 0.182 | +0.182 |
-| remorse | 56 | 0.354 | 0.635 | +0.281 |
-| sadness | 156 | 0.370 | 0.489 | +0.119 |
-| surprise | 141 | 0.333 | 0.447 | +0.113 |
-| neutral | 1787 | 0.608 | 0.636 | +0.028 |
+| label | support | B1 lexicon (VADER + cues) | B2 tf-idf + logreg | B3 distilroberta (onnx) | best − B2 |
+|---|---|---|---|---|---|
+| admiration | 504 | 0.368 | 0.624 | 0.704 | +0.080 |
+| amusement | 264 | 0.669 | 0.787 | 0.831 | +0.044 |
+| anger | 198 | 0.240 | 0.419 | 0.463 | +0.044 |
+| annoyance | 320 | 0.229 | 0.290 | 0.362 | +0.072 |
+| approval | 351 | 0.165 | 0.275 | 0.455 | +0.180 |
+| caring | 135 | 0.093 | 0.263 | 0.406 | +0.142 |
+| confusion | 153 | 0.161 | 0.395 | 0.419 | +0.024 |
+| curiosity | 284 | 0.205 | 0.374 | 0.591 | +0.216 |
+| desire | 83 | 0.281 | 0.375 | 0.556 | +0.181 |
+| disappointment | 151 | 0.131 | 0.223 | 0.312 | +0.089 |
+| disapproval | 267 | 0.160 | 0.307 | 0.398 | +0.091 |
+| disgust | 123 | 0.247 | 0.472 | 0.484 | +0.012 |
+| embarrassment | 37 | 0.170 | 0.320 | 0.466 | +0.146 |
+| excitement | 103 | 0.301 | 0.319 | 0.440 | +0.122 |
+| fear | 78 | 0.327 | 0.654 | 0.619 | +0.000 |
+| gratitude | 352 | 0.843 | 0.904 | 0.917 | +0.013 |
+| grief | 6 | 0.353 | 0.462 | 0.364 | +0.000 |
+| joy | 161 | 0.379 | 0.554 | 0.629 | +0.075 |
+| love | 238 | 0.689 | 0.765 | 0.807 | +0.042 |
+| nervousness | 23 | 0.278 | 0.121 | 0.377 | +0.256 |
+| optimism | 186 | 0.440 | 0.581 | 0.537 | +0.000 |
+| pride | 16 | 0.357 | 0.417 | 0.518 | +0.102 |
+| realization | 145 | 0.139 | 0.290 | 0.251 | +0.000 |
+| relief | 11 | 0.000 | 0.182 | 0.364 | +0.182 |
+| remorse | 56 | 0.354 | 0.635 | 0.675 | +0.040 |
+| sadness | 156 | 0.370 | 0.489 | 0.519 | +0.029 |
+| surprise | 141 | 0.333 | 0.447 | 0.527 | +0.080 |
+| neutral | 1787 | 0.608 | 0.636 | 0.690 | +0.054 |
 
 ## Reproduce
 

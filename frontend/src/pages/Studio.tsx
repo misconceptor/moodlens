@@ -9,6 +9,7 @@ import {
   analyze,
   sendFeedback,
   type Analysis,
+  type ExplanationToken,
 } from "../lib/api";
 
 const DEBOUNCE_MS = 400;
@@ -19,6 +20,8 @@ const DEMO = "I love this so much, it's amazing!";
 export default function Studio() {
   const [text, setText] = useState(DEMO);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [explanation, setExplanation] = useState<ExplanationToken[] | null>(null);
+  const [explaining, setExplaining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -35,9 +38,12 @@ export default function Studio() {
     const handle = window.setTimeout(async () => {
       setThinking(true);
       try {
-        const result = await analyze(trimmed);
+        // explain=false on purpose: 32-step integrated gradients costs ~1.9 s on CPU
+        // against ~15 ms without it. The "why" view is fetched on demand below.
+        const result = await analyze(trimmed, false);
         if (ticket !== requestId.current) return; // a newer keystroke won
         setAnalysis(result);
+        setExplanation(null);
         setError(null);
         setFeedback(null);
       } catch (caught) {
@@ -56,6 +62,20 @@ export default function Studio() {
 
     return () => window.clearTimeout(handle);
   }, [text]);
+
+  const explain = async () => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setExplaining(true);
+    try {
+      const result = await analyze(trimmed, true);
+      setExplanation(result.explanation);
+    } catch {
+      setError("Could not compute the explanation.");
+    } finally {
+      setExplaining(false);
+    }
+  };
 
   const guardrail = analysis?.state === "guardrail" ? analysis.support : null;
   const uncertain = analysis?.state === "uncertain";
@@ -108,12 +128,25 @@ export default function Studio() {
                   : `read as ${topEmotion}`}
           </span>
         </div>
-        {analysis && (
-          <Heatmap
-            tokens={analysis.explanation}
-            method={analysis.degraded ? "lexicon" : "integrated-gradients"}
-          />
-        )}
+        {analysis &&
+          (explanation === null ? (
+            <div className="why-cta">
+              <button
+                type="button"
+                className="button"
+                onClick={explain}
+                disabled={explaining}
+              >
+                {explaining ? "computing…" : "Explain this"}
+              </button>
+              <span className="muted-text">
+                32-step integrated gradients over input embeddings — about 2 s on CPU,
+                so it is not recomputed on every keystroke.
+              </span>
+            </div>
+          ) : (
+            <Heatmap tokens={explanation} method="integrated-gradients" />
+          ))}
       </section>
 
       {guardrail ? (

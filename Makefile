@@ -44,8 +44,13 @@ bundle: ## build dist/moodlens-code.zip + the Colab notebook
 baseline: data ## fit B2 (tf-idf + logreg), tune thresholds on dev
 	$(PY) training/baselines.py
 
-eval: baseline ## write eval/reports/baselines.{md,json}
-	$(PY) eval/evaluate.py
+B3 ?= 0
+
+eval: baseline ## write eval/reports/baselines.{md,json} (B3=1 adds the onnx artifact)
+	$(PY) eval/evaluate.py $(if $(filter 1,$(B3)),--with-b3,)
+
+verify: ## parity + latency for whatever sits in training/artifacts
+	$(PY) eval/verify_artifacts.py --threads 4 --report eval/reports/artifact_check.json
 
 lint: ## ruff check
 	.venv/bin/ruff check backend eval training

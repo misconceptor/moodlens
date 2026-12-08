@@ -1,0 +1,16 @@
+{
+  "tolerance": 0.01,
+  "opset": 17,
+  "int8": {
+    "samples": 16,
+    "max_abs_prob_delta": 0.162076,
+    "top1_agreement": 1.0
+  },
+  "fp32": {
+    "samples": 16,
+    "max_abs_prob_delta": 1e-06,
+    "top1_agreement": 1.0
+  },
+  "shipped": "fp32-fallback",
+  "ok": true
+}

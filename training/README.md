@@ -68,7 +68,10 @@ The small JSON/MD reports *are* committed, because the README quotes them.
 | baseline | macro-F1 | micro-F1 | ECE | p95 | size |
 |---|---|---|---|---|---|
 | B1 lexicon | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
-| B2 tf-idf + LR | **0.449** | **0.523** | **0.054** | 4.2 ms | 12.4 MB |
+| B2 tf-idf + LR | 0.449 | 0.523 | **0.054** | 3.4 ms | 12.4 MB |
+| B3 distilroberta (fp32 onnx) | **0.524** | **0.589** | 0.113 | 26.8 ms (45.5 ms at 4 threads) | 311.1 MB |
 
-B3 has to clear 0.449 macro-F1 *with dev-tuned thresholds* to be worth shipping, and
-should do it at ≤120 ms p95 on 4 vCPU while being small enough to bake into the image.
+B3 cleared the bar (+0.075 macro-F1 over B2) but **lost on calibration** (ECE 0.113 vs
+0.054) and its int8 export failed the parity gate (0.162 max |Δprob|), so the fp32 graph
+ships. Training ran on a Colab T4: 3 epochs, 26 min, 85 ex/s, dev macro-F1 still rising
+at epoch 3 (0.376 → 0.392 → 0.404 at a 0.5 cutoff) — more epochs would likely help.

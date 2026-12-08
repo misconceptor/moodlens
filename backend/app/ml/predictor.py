@@ -100,6 +100,7 @@ class OnnxPredictor:
         temperature: float,
         model_version: str,
         device: str,
+        precision: str = "unknown",
     ) -> None:
         self._session = session
         self._tokenizer = tokenizer
@@ -107,6 +108,7 @@ class OnnxPredictor:
         self._temperature = temperature
         self.model_version = model_version
         self._device = device
+        self._precision = precision
         self._input_names = [item.name for item in session.get_inputs()]
 
     @classmethod
@@ -128,7 +130,9 @@ class OnnxPredictor:
             tokenizer = AutoTokenizer.from_pretrained(str(settings.artifacts_dir))
             thresholds = _load_thresholds(settings.thresholds_path)
             temperature = _load_temperature(settings.calibration_path)
+            card = _load_card(settings)
             model_version = _load_model_version(settings) or settings.model_version
+            precision = str(card.get("shipped_precision", "unknown"))
         except Exception as exc:  # pragma: no cover - corrupt artifact
             logger.warning("ONNX artifacts unusable, falling back to lexicon: %s", exc)
             return None, f"load-failed:{type(exc).__name__}"
@@ -141,6 +145,7 @@ class OnnxPredictor:
                 temperature=temperature,
                 model_version=model_version,
                 device="cpu",
+                precision=precision,
             ),
             "ok",
         )
@@ -210,7 +215,8 @@ class OnnxPredictor:
 
     def info(self) -> dict[str, object]:
         return {
-            "kind": "onnx-int8",
+            "kind": "onnx",
+            "precision": self._precision,
             "model_version": self.model_version,
             "max_tokens": MAX_TOKENS,
             "temperature": self._temperature,
@@ -233,6 +239,18 @@ def _load_thresholds(path: Path) -> dict[str, float]:
     return thresholds
 
 
+def _load_card(settings: Settings) -> dict:
+    """Parse ``artifacts/card.json`` (written by the exporter), or an empty dict."""
+    card = settings.artifacts_dir / "card.json"
+    if not card.exists():
+        return {}
+    try:
+        payload = json.loads(card.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
 def _load_model_version(settings: Settings) -> str | None:
     """Read the version the artifact itself reports.
 
@@ -241,14 +259,7 @@ def _load_model_version(settings: Settings) -> str | None:
     artifact serve under a "distilroberta" label — a quiet lie of exactly the kind
     the degradation flags exist to prevent.
     """
-    card = settings.artifacts_dir / "card.json"
-    if not card.exists():
-        return None
-    try:
-        payload = json.loads(card.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    version = payload.get("model_version")
+    version = _load_card(settings).get("model_version")
     return str(version) if isinstance(version, str) and version else None
 
 

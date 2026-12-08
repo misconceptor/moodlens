@@ -22,19 +22,19 @@ finished product. Being precise about what exists:
 | Calibrated abstention ("this text is ambiguous") | **working** |
 | Crisis guardrail + supportive panel | **working** |
 | SQLite store, session history, 30-day retention job, feedback | **working** |
-| Token-attribution explanations | **working on the lexicon path** (exact decomposition) |
-| B1 baseline (VADER → 28 labels) | **working**, also the runtime fallback — macro-F1 **0.318** on GoEmotions test |
-| B2 (TF-IDF + logreg) | **working** — macro-F1 **0.449** (tuned) / micro-F1 0.523, ECE 0.054 |
-| GoEmotions data pipeline | **working** — official splits, 43,410 / 5,426 / 5,427 |
-| B3 transformer (GoEmotions), ONNX export, temperature scaling | not yet — weeks 3–4 |
-| Integrated gradients | implemented, needs the float torch checkpoint to run |
-| Frontend (React/Vite) | working: Studio, Arc, Journal, About |
-| Eval report, human study | baselines done (`eval/reports/`); human study not yet — week 8 |
+| Token-attribution explanations | **working**, integrated gradients on the real model |
+| B1 baseline (VADER → 28 labels) | **working**, also the runtime fallback — macro-F1 **0.318** |
+| B2 (TF-IDF + logreg) | **working** — macro-F1 **0.449**, micro-F1 0.523, ECE **0.054** |
+| B3 distilroberta, two heads | **working and serving** — macro-F1 **0.524**, micro-F1 0.589, ECE 0.113 |
+| GoEmotions data pipeline | **working** — 43,410 / 5,426 / 5,427 |
+| ONNX export + parity gate | **working** — fp32 matches torch exactly; int8 rejected at 0.162 drift |
+| Frontend (React/Vite) | working: Studio, Arc, Journal, About — served by the real model |
+| Eval report, human study | three-way baseline report done (`eval/reports/`); human study — week 8 |
 
-Because the ONNX artifacts do not exist yet, the app currently serves **B1 and
-says so everywhere**: `/health` returns `status: "degraded"`, `model_loaded:
-false`, and every response carries `"degraded": true`. That is the fallback path
-from spec §3.5 doing its job, not a bug.
+The transformer artifacts ship in `training/artifacts/`, so `/health` reports
+`status: "ok"`, `precision: "fp32-fallback"` and the artifact's own version
+string. Delete the artifacts and the same build degrades to B1 with
+`degraded: true` on every response — that path is still tested.
 
 ---
 
@@ -143,26 +143,40 @@ docker/                   Dockerfile, docker-compose.yml
 ## Baselines
 
 Spec §3.4 wants the baselines reported, not just built. Measured on the official
-GoEmotions test split (5,427 examples), thresholds tuned on dev only:
+GoEmotions test split (5,427 examples), thresholds tuned on dev only, everything
+recomputed locally from the artifacts:
 
 | baseline | macro-F1 | micro-F1 | ECE | p95 latency | size |
 |---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB |
-| B2 tf-idf + logreg | **0.449** | **0.523** | **0.054** | 4.2 ms | 12.4 MB |
+| B2 tf-idf + logreg | 0.449 | 0.523 | **0.054** | 3.4 ms | 12.4 MB |
+| **B3 distilroberta (onnx)** | **0.524** | **0.589** | 0.113 | 26.8 ms | 311.1 MB |
 
-Reproduce with `make eval`; the numbers, per-label table and interpretation live
-in [`eval/reports/baselines.md`](eval/reports/baselines.md).
+Reproduce with `make eval B3=1`; the numbers, per-label table and interpretation
+live in [`eval/reports/baselines.md`](eval/reports/baselines.md). Artifact parity and
+latency: `make verify` → `eval/reports/artifact_check.json`.
 
-Two findings worth keeping in mind when B3 lands:
+Four findings the table alone would hide:
 
-1. **Tuned thresholds are doing real work for B1** (+0.157 macro-F1 over the 0.5
-   cut). Any transformer must be compared against B2's *tuned* row, not its 0.5
-   row, or the improvement will be overstated.
-2. **B1's probabilities are not probabilities** (ECE 0.250 vs 0.054). That is the
-   measured justification for the abstention state and for never claiming
-   calibration on the fallback path.
-
----
+1. **B3 ranks better but is calibrated worse than B2** (ECE 0.113 vs 0.054). The
+transformer gets the ordering right and the probabilities wrong-ish; temperature
+0.90 barely helped (0.1225 → 0.1133), so this needs per-label isotonic calibration,
+not one global scalar. "Better F1 ⇒ better probabilities" is false and the report
+says so with numbers.
+2. **Tuned thresholds do most of the work for B3**: dev macro-F1 at a 0.5 cutoff was
+0.404 after 3 epochs; with per-label thresholds on test it is 0.524. Comparing a
+transformer at 0.5 against a tuned baseline is the standard way to overstate a win.
+3. **int8 was rejected by the parity gate**: 0.162 max |Δprob| with top-1 agreement
+still 1.00 — ranking intact, probabilities wrecked. The exporter shipped fp32 and
+recorded `shipped_precision: fp32-fallback`. MatMul-only quantisation was measured
+too and was *worse* (0.144, top-1 0.94, 190 MB), so the "exclude the embedding
+Gather" theory is dead. fp32 at p95 **45.5 ms on 4 threads** meets the §2 target of
+120 ms, so nothing is lost by shipping it.
+4. **The 40-sentence golden set is biased toward B1**: B3 scores 92.5% there against
+B1's 95%, while beating B1 by +0.206 macro-F1 on GoEmotions. The fixture was written
+alongside B1's cue list. That is exactly why it is a tripwire and not a benchmark,
+and why the gate now skips comparisons across different scorers instead of crying
+regression.
 
 ## What is tested, and what is not
 
@@ -202,8 +216,8 @@ everything else:
 
 - **W1** ✅ repo, CI, FastAPI skeleton, `/health`, Docker, GoEmotions downloaded
 - **W2** ✅ B1 + B2 with metrics, data pipeline, dev-tuned label thresholds
-- **W3** transformer Head A, dev macro-F1, temperature scaling
-- **W4** Head B (valence/arousal aux), ONNX int8 export, latency measurement
+- **W3** ✅ two-head transformer trained (Colab T4, 26 min), calibrated, ONNX-exported
+- **W4** int8 that passes parity (or fp16), AMP + dynamic padding to fix 85 ex/s
 - **W5** explanation heatmap on the real model, accessibility pass
 - **W6** journal aggregate polish, weekly summary from real sessions
 - **W7** feedback loop, bias probe across register/dialect
