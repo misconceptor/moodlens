@@ -141,6 +141,8 @@ different label, so it subtracts from *love*.
 | image size | — | **1.42 GB** (2.96 GB before fixing a `chown` layer) |
 | model artifact | — | 311 MB fp32 |
 | degradation path | must never die | deleting `model.onnx` → `degraded: true`, B1 serves |
+| in-container latency (warm, all cores) | — | p50 11.5 ms, p95 **13.1 ms**, max 13.4 ms |
+| container calibration | — | `isotonic` — curves ship in the image; the container abstains on "Yeah that was inexcusable" (0.165) |
 
 ## 7. Regression gates
 

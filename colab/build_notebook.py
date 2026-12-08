@@ -91,8 +91,11 @@ name = next(iter(uploaded))
 """
     ),
     code(
-        """# 7. Calibrate: per-label thresholds + temperature, fitted on dev, ECE reported.
+        """# 7. Calibrate. Thresholds + one temperature, then per-label isotonic curves —
+#    isotonic SUPERSEDES temperature and is what actually serves (ECE 0.113 -> 0.006),
+#    so skipping the second command would quietly regress the deployed model.
 !python training/calibrate.py
+!python training/calibrate_isotonic.py --write
 """
     ),
     code(

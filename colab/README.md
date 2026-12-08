@@ -36,7 +36,10 @@ Regenerate both with `make bundle`.
 
 ## What happens locally afterwards
 
-1. Unpack into `training/artifacts/`.
+1. Unpack into `training/artifacts/`. The zip must contain `model.onnx`, the tokenizer,
+   `thresholds.json`, `calibration.json`, **`isotonic.json`** (per-label curves — without
+   it the app silently falls back to temperature and ECE goes from 0.006 to 0.113),
+   `card.json`, `parity.json` and `torch/`.
 2. Re-run the parity check locally — a remote export is never trusted.
 3. `python eval/evaluate.py` grows a **B3 row** next to B1 0.318 / B2 0.449.
 4. `python eval/golden_set.py --artifacts training/artifacts`.

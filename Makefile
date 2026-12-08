@@ -49,6 +49,9 @@ B3 ?= 0
 eval: baseline ## write eval/reports/baselines.{md,json} (B3=1 adds the onnx artifact)
 	$(PY) eval/evaluate.py $(if $(filter 1,$(B3)),--with-b3,)
 
+isotonic: ## fit per-label isotonic curves on dev, write artifacts/isotonic.json
+	$(PY) training/calibrate_isotonic.py --write
+
 verify: ## parity + latency for whatever sits in training/artifacts
 	$(PY) eval/verify_artifacts.py --threads 4 --report eval/reports/artifact_check.json
 
