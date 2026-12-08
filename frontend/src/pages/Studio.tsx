@@ -27,13 +27,18 @@ export default function Studio() {
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [thinking, setThinking] = useState(false);
   const [explainAvailable, setExplainAvailable] = useState<boolean | null>(null);
+  const [labels, setLabels] = useState<string[]>([]);
+  const [correction, setCorrection] = useState<string | null>(null);
   const requestId = useRef(0);
 
   useEffect(() => {
     // Explanations need the float torch checkpoint; the container image ships
     // without torch, so offering the button there would produce an empty panel.
     fetchModelInfo()
-      .then((info) => setExplainAvailable(Boolean(info.explanation.explanation_available)))
+      .then((info) => {
+        setExplainAvailable(Boolean(info.explanation.explanation_available));
+        setLabels(info.labels);
+      })
       .catch(() => setExplainAvailable(null));
   }, []);
 
@@ -94,7 +99,16 @@ export default function Studio() {
   const note = (verdict: "correct" | "wrong") => {
     if (!analysis) return;
     setFeedback(verdict);
+    setCorrection(null);
     void sendFeedback(analysis.prediction_id, verdict).catch(() => setFeedback(null));
+  };
+
+  const correct = (label: string) => {
+    if (!analysis) return;
+    setCorrection(label);
+    void sendFeedback(analysis.prediction_id, "wrong", label).catch(() =>
+      setCorrection(null),
+    );
   };
 
   return (
@@ -229,6 +243,31 @@ export default function Studio() {
               Thumbs down
             </button>
           </div>
+
+          {feedback === "wrong" && labels.length > 0 && (
+            <div className="feedback__correction">
+              <label className="field-label" htmlFor="correction">
+                Which was it?
+              </label>
+              <select
+                id="correction"
+                value={correction ?? ""}
+                onChange={(event) => {
+                  if (event.target.value) correct(event.target.value);
+                }}
+              >
+                <option value="">pick the right label (optional)</option>
+                {labels.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <span className="muted-text" aria-live="polite">
+                {correction ? `recorded: ${correction}` : ""}
+              </span>
+            </div>
+          )}
           <p className="muted-text">
             Feedback is stored against this prediction id for a future active-learning
             pool. It does not retrain anything yet.
