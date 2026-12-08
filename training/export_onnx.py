@@ -127,13 +127,38 @@ def export_fp32(model, tokenizer, max_len: int, destination: Path) -> None:
         )
 
 
-def quantize_int8(fp32_path: Path, int8_path: Path) -> None:
+def quantize_int8(fp32_path: Path, int8_path: Path, scope: str = "all") -> None:
+    """Dynamic int8 quantisation, in two scopes.
+
+    ``scope="all"`` is onnxruntime's default heuristic (MatMul + Gather + Attention).
+    That is what the first Colab run used, and it drifted 0.162 max |Δprob| on the
+    real distilroberta graph while keeping top-1 agreement at 1.00 — ranking intact,
+    probabilities wrecked.
+
+    ``scope="matmul"`` is the recipe onnxruntime documents for transformers
+    (MatMul-only, per-channel, ``MatMulConstBOnly``), on the theory that quantising
+    the token-embedding ``Gather`` is the culprit. **That theory is unverified**: on
+    the toy backbone it made parity worse (0.146 vs 0.073), because a model whose
+    logits sit near zero lets sigmoid amplify quantisation noise. The choice is
+    therefore decided by measuring both scopes on the real graph, not by reputation
+    — ``--quant-scope`` exists so the same code can be run twice and compared.
+    """
     from onnxruntime.quantization import QuantType, quantize_dynamic
+
+    if scope == "all":
+        quantize_dynamic(
+            model_input=str(fp32_path), model_output=str(int8_path), weight_type=QuantType.QInt8
+        )
+        return
 
     quantize_dynamic(
         model_input=str(fp32_path),
         model_output=str(int8_path),
         weight_type=QuantType.QInt8,
+        per_channel=True,
+        reduce_range=False,
+        op_types_to_quantize=["MatMul"],
+        extra_options={"MatMulConstBOnly": True},
     )
 
 
@@ -200,6 +225,12 @@ def main() -> int:
         "--tolerance", type=float, default=0.01, help="max |Δprob| vs torch (spec: 1e-2)"
     )
     parser.add_argument("--samples", type=int, default=16)
+    parser.add_argument(
+        "--quant-scope",
+        choices=("matmul", "all"),
+        default="all",
+        help="matmul: MatMul-only per-channel (recommended); all: onnxruntime default",
+    )
     args = parser.parse_args()
 
     import onnxruntime
@@ -220,7 +251,7 @@ def main() -> int:
 
     print("quantising to int8…")
     int8_candidate = ARTIFACT_DIR / "model_int8.onnx"
-    quantize_int8(fp32_path, int8_candidate)
+    quantize_int8(fp32_path, int8_candidate, args.quant_scope)
     copied = copy_tokenizer(ARTIFACT_DIR)
     print(f"tokenizer files: {', '.join(copied)}")
 
