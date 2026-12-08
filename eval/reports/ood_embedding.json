@@ -1,0 +1,65 @@
+{
+  "verdict": {
+    "auroc_gate": 0.9,
+    "fpr_gate": 0.02,
+    "in_domain_fpr_at_threshold": 0.02,
+    "knn_fpr_at_threshold": 0.02,
+    "mahalanobis_families_passing": [],
+    "knn_families_passing": [],
+    "mahalanobis_usable": false,
+    "knn_usable": false,
+    "shrinkage": 0.0142,
+    "entropy_auroc_mean": 0.1016,
+    "mahalanobis_auroc_mean": 0.6301,
+    "knn_auroc_mean": 0.2903
+  },
+  "families": [
+    {
+      "family": "gibberish",
+      "items": 120,
+      "mahalanobis_auroc": 0.7149,
+      "mahalanobis_tpr": 0.0417,
+      "knn_auroc": 0.3103,
+      "knn_tpr": 0.0,
+      "entropy_auroc": 0.0555
+    },
+    {
+      "family": "foreign",
+      "items": 120,
+      "mahalanobis_auroc": 0.7805,
+      "mahalanobis_tpr": 0.0,
+      "knn_auroc": 0.2573,
+      "knn_tpr": 0.0,
+      "entropy_auroc": 0.033
+    },
+    {
+      "family": "code",
+      "items": 120,
+      "mahalanobis_auroc": 0.5847,
+      "mahalanobis_tpr": 0.0,
+      "knn_auroc": 0.2018,
+      "knn_tpr": 0.0,
+      "entropy_auroc": 0.0195
+    },
+    {
+      "family": "structured",
+      "items": 120,
+      "mahalanobis_auroc": 0.5264,
+      "mahalanobis_tpr": 0.0,
+      "knn_auroc": 0.2249,
+      "knn_tpr": 0.0,
+      "entropy_auroc": 0.0571
+    },
+    {
+      "family": "word_salad",
+      "items": 120,
+      "mahalanobis_auroc": 0.5442,
+      "mahalanobis_tpr": 0.0333,
+      "knn_auroc": 0.457,
+      "knn_tpr": 0.0,
+      "entropy_auroc": 0.3431
+    }
+  ],
+  "threshold": 45.517730712890625,
+  "knn_threshold": 0.3104737401008606
+}

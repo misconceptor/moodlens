@@ -374,3 +374,22 @@ not a "no" (a skipped item is not a negative answer); and when both raters are c
 chance agreement is 1 and κ is 0/0 — scored as 1.0 for unanimous agreement with a printed
 footnote, because silently returning 0.0 would call perfect agreement a failure. The script
 prints "nothing to analyse yet" on an empty run: no data must never render as a zero.
+
+**D49. OOD detection: the pre-registered gate failed for both distance arms, and the
+inversion is the finding.** My own §8b text recommended embedding distance as the real fix,
+so I tested it instead of leaving the recommendation standing on faith. Two arms were
+fixed *in advance* — Mahalanobis to one Ledoit–Wolf Gaussian, and kNN to the 10 nearest dev
+embeddings because the 28-cluster emotion space makes a single Gaussian the wrong shape —
+with one gate for both (AUROC ≥ 0.90 on ≥ 3 families and ≤ 2% in-domain false alarms).
+Result: 0/5 families pass for either arm; mean AUROC 0.63 and 0.29. kNN being **below
+chance** is the informative part: kNN and entropy fail in the same direction because
+emotionless input maps near `neutral`, the dominant class at the centre of the cloud,
+while real GoEmotions sentences sit out toward the extremes. Proximity therefore ranks
+empty text as more typical than real text. The general lesson, which I did not expect when
+running §8b: **distance-to-training-distribution is not an anomaly signal for a model whose
+output space is dominated by one class** — it measures centrality, and centrality is not
+typicality. Named next steps (LM perplexity under an in-domain model; an explicit unknown
+class trained on augmented OOD) and nothing shipped: a gate that fires on 4% of genuine
+nonsense while flagging real sentences is worse than honest over-confidence, because it
+looks like a fix. The two arms and the failed gate are in the report so the next person
+does not spend a day rediscovering this.

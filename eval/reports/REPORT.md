@@ -224,6 +224,46 @@ unk-ratio or entropy versions would have looked like a fix while flagging ordina
 sentences as out-of-domain and gibberish as perfectly normal. It stays on the list as
 **not solved**, and this table is why.
 
+### 8c. The embedding-distance signal was then actually tried, and it fails too (`eval/ood_embedding_probe.py`)
+
+§8b left a specific recommendation: stop using token statistics, use distance in
+embedding space. That was testable, so it was tested rather than left as advice. Setup:
+mean-pooled backbone embeddings, 1,200 dev texts to fit, 1,200 **held-out** dev texts as
+in-domain negatives, five OOD families × 120 items. Two arms, both fixed in advance with
+the same gate (AUROC ≥ 0.90 on ≥ 3 families **and** ≤ 2% in-domain false alarms at the
+98th-percentile threshold): **(A)** Mahalanobis to one Ledoit–Wolf Gaussian, **(B)** kNN
+mean cosine distance to the 10 nearest dev embeddings, which drops the unimodal
+assumption the 28-cluster emotion space does not satisfy.
+
+| OOD family | A: Mahalanobis AUROC | A: catch rate @2% FPR | B: kNN AUROC | entropy AUROC |
+|---|---|---|---|---|
+| gibberish (`bcdfg hjkln …`) | 0.715 | 4.2% | **0.310** | 0.056 |
+| foreign (Cyrillic) | 0.781 | 0.0% | **0.257** | 0.033 |
+| code (Python/SQL/shell) | 0.585 | 0.0% | **0.202** | 0.020 |
+| structured (JSON/logs/HTML) | 0.526 | 0.0% | **0.225** | 0.057 |
+| word salad (real English, meaningless order) | 0.544 | 3.3% | **0.457** | 0.343 |
+| **mean** | **0.630** | — | **0.290** | **0.102** |
+
+Both arms fail the gate: 0 of 5 families clear 0.90 for either signal, and at a tolerable
+false-alarm rate the detectors catch between 0% and 4% of OOD input. But the interesting
+part is the *direction*. kNN is **below chance on every family** — OOD text is measurably
+*closer* to the dev mass than genuine held-out dev text is. The explanation is the same
+one that broke entropy, and it is a property of the model's geometry rather than of the
+metric: these inputs carry no emotion signal, so the head maps them near *neutral*, and
+neutral is the most common class, sitting deep inside the in-domain cloud — while real
+GoEmotions sentences are spread out toward the extremes. A proximity detector therefore
+ranks "empty" text as more typical than real text, which is exactly backwards.
+
+The honest conclusion is stronger than §8b's: it is not that the cheap signal was wrong,
+it is that **proximity to the training distribution is not an anomaly signal for a model
+whose output space is dominated by one class.** A working detector would need something
+that models *informational* novelty rather than geometric centrality — a language-model
+perplexity score under an in-domain LM, or a classifier trained with an explicit
+"unknown" class on augmented OOD data. Both are real work; neither is a heuristic, and
+neither is in this repo. Reported as **not solved**, with the numbers that show why, and
+with the pre-registered gate that failed rather than a threshold quietly relaxed until
+something passed.
+
 ## 9. What this report does not claim
 
 - No claim of fairness. One crude surface probe with n = 10 is not an audit.

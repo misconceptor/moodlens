@@ -145,14 +145,32 @@ GoEmotions test items** abstain and the neutral tilted-head pose appears for rea
 confidence distribution, so an explicit OOD signal remains future work. A confident
 answer on nonsense is not evidence that the model understood it.
 
+**Four OOD signals have now been measured and all four fail** (`eval/ood_probe.py`,
+`eval/ood_embedding_probe.py`, REPORT §8b–8c): unknown-token ratio (byte-level BPE never
+emits `<unk>`), predictive entropy (gibberish is *less* entropic: 0.013 vs 0.088),
+Mahalanobis distance to a Ledoit–Wolf Gaussian (mean AUROC 0.63), and kNN distance to the
+dev embeddings (mean AUROC 0.29 — **below chance**). The last two fail in the same
+direction, and the reason is a property of this model's geometry: text that carries no
+emotion lands near *neutral*, the dominant class at the centre of the distribution, so
+distance ranks empty text as more typical than real text. A working detector needs an
+information-based signal (LM perplexity under an in-domain model) or a trained unknown
+class — not a heuristic, and not shipped here.
+
 ## Fairness and bias
 
-- No bias evaluation has been run yet. §11 requires a probe: same sentiment with
-  varied register, dialect and author-marked gender, reporting the F1 spread.
-  Until that exists, this section is a promise, not a result.
-- Known lexical bias risk: African-American English and non-standard spellings are
-  under-represented in VADER's lexicon and (very likely) in GoEmotions, so the
-  baseline will systematically under-read affect in those registers.
+- **A probe has been run** (`eval/bias_probe.py`, REPORT §8a / D44), with the important
+  caveat that it is a hand-written variant set of **n = 10** per axis, not a sampled
+  benchmark. Measured, on B3: **register** (formal ↔ casual) is the fragility axis —
+  top-1 label survives only 70% of rewrites, mean |Δvalence| 0.70–0.74; **dialect
+  spelling** barely moves either model (1.00 top-1 agreement); an author-marked
+  **gender** clause changes 10% of answers. The expected result (dialect as the weak
+  spot) did not reproduce, and the probe is published as measured rather than as
+  expected.
+- Known lexical bias risk remains and is *not* covered by that probe: African-American
+  English and non-standard spellings are under-represented in VADER's lexicon and
+  (very likely) in GoEmotions, so the baseline will systematically under-read affect in
+  those registers. The probe varied spelling, not dialect grammar — a real dialect
+  evaluation is still missing.
 - Emoji picks were reviewed for cross-cultural ambiguity in the limited sense that
   every pick carries a written rationale and two alternates (§9 E3). That is
   review discipline, not a measured fairness result.
