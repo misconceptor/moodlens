@@ -56,7 +56,7 @@ addopts = "-q --strict-markers"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = [".venv", "frontend", "training/artifacts"]
+extend-exclude = [".venv", "frontend", "training/artifacts", "colab/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

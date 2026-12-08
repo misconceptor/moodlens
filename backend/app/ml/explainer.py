@@ -1,13 +1,15 @@
 """Integrated gradients over input embeddings (spec 3.7).
 
-Only usable when a *float* PyTorch checkpoint is shipped alongside the int8
-ONNX model: a quantized graph has no gradients, so ``available()`` is part of the
+Only usable when a *float* PyTorch checkpoint is shipped alongside the int8 ONNX
+model: a quantized graph has no gradients, so ``available()`` is part of the
 contract and the predictor honestly returns no attribution when it is False.
 
-The algorithm is integrated gradients with a zero embedding baseline and 32
-steps, implemented directly on top of autograd (the same computation
-``captum.attr.IntegratedGradients`` performs) so that torch is the only extra
-dependency on this path.
+The checkpoint is the one written by ``training/train.py`` (two heads over
+mean-pooled states), loaded through ``app.ml.torch_model.load_checkpoint`` rather
+than a stock ``AutoModelForSequenceClassification`` — the attribution has to run
+on exactly the module tree that produced the weights.
+
+32 steps, zero embedding baseline, attributions summed to the token level.
 """
 
 from __future__ import annotations
@@ -24,14 +26,15 @@ logger = logging.getLogger(__name__)
 IG_STEPS = 32
 TOP_K = 8
 
-#: Captum-compatible default; changing it changes the reported attributions.
+#: Written by training/train.py; the ONNX model sits next to it.
 _CHECKPOINT_DIR = REPO_ROOT / "training" / "artifacts" / "torch"
+CHECKPOINT_FILE = "two_head.pt"
 
 
 def available(checkpoint_dir: Path | None = None) -> bool:
     """True only when both a torch checkpoint and the torch runtime are present."""
     directory = checkpoint_dir or _CHECKPOINT_DIR
-    if not (directory / "config.json").exists():
+    if not (directory / CHECKPOINT_FILE).exists():
         return False
     try:
         import torch  # noqa: F401
@@ -43,12 +46,9 @@ def available(checkpoint_dir: Path | None = None) -> bool:
 
 @lru_cache(maxsize=1)
 def _load():  # pragma: no cover - requires the float checkpoint
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    from .torch_model import load_checkpoint
 
-    tokenizer = AutoTokenizer.from_pretrained(str(_CHECKPOINT_DIR))
-    model = AutoModelForSequenceClassification.from_pretrained(str(_CHECKPOINT_DIR))
-    model.eval()
-    return tokenizer, model
+    return load_checkpoint(_CHECKPOINT_DIR)
 
 
 def attribute(
@@ -60,40 +60,43 @@ def attribute(
     try:
         import torch
 
-        tokenizer, model = _load()
+        model, tokenizer, meta = _load()
     except Exception as exc:
         logger.warning("explainer unavailable (%s): %s", model_version, exc)
         return ()
 
     try:
-        encoded = tokenizer(text, return_tensors="pt", truncation=True, max_length=128)
+        encoded = tokenizer(
+            text,
+            return_tensors="pt",
+            truncation=True,
+            max_length=int(meta.get("max_len", 128)),
+        )
         input_ids = encoded["input_ids"]
-        attention_mask = encoded.get("attention_mask")
-
-        embeddings = model.get_input_embeddings()(input_ids)
-        baseline = torch.zeros_like(embeddings)
+        attention_mask = encoded["attention_mask"]
+        embeddings = model.backbone.get_input_embeddings()(input_ids)
 
         with torch.no_grad():
-            logits = model(inputs_embeds=embeddings, attention_mask=attention_mask).logits[0]
-        target_index = LABEL_INDEX[label] if label else int(torch.argmax(logits))
+            emotion_logits, _ = model(input_ids, attention_mask)
+        target = LABEL_INDEX[label] if label else int(torch.argmax(emotion_logits[0]))
 
-        total_grad = torch.zeros_like(embeddings)
+        gradients = torch.zeros_like(embeddings)
         for step in range(1, IG_STEPS + 1):
             alpha = step / IG_STEPS
-            scaled = (baseline + alpha * (embeddings - baseline)).detach().requires_grad_(True)
-            out = model(inputs_embeds=scaled, attention_mask=attention_mask).logits[0, target_index]
-            out.backward()
-            total_grad += scaled.grad
+            scaled = (alpha * embeddings).detach().requires_grad_(True)
+            emotion, _ = model.forward_from_embeddings(scaled, attention_mask)
+            emotion[0, target].backward()
+            gradients += scaled.grad
 
-        average_grad = total_grad / IG_STEPS
-        token_attr = (average_grad * (embeddings - baseline)).sum(dim=-1)[0]
+        token_attr = ((gradients / IG_STEPS) * embeddings).sum(dim=-1)[0]
 
         tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
+        specials = {tokenizer.cls_token, tokenizer.sep_token, tokenizer.pad_token}
         weights: list[tuple[int, str, float]] = []
         for position, (token, value) in enumerate(
             zip(tokens, token_attr.tolist(), strict=True)
         ):
-            if token in {tokenizer.cls_token, tokenizer.sep_token, tokenizer.pad_token}:
+            if token in specials:
                 continue
             clean = token.replace("Ġ", "").replace("▁", "").strip()
             if clean:
@@ -102,8 +105,8 @@ def attribute(
         norm = sum(abs(weight) for _, _, weight in weights)
         if norm <= 0:
             return ()
-        weights = [(position, token, weight / norm) for position, token, weight in weights]
-        strongest = sorted(weights, key=lambda item: -abs(item[2]))[:TOP_K]
+        normalised = [(pos, token, weight / norm) for pos, token, weight in weights]
+        strongest = sorted(normalised, key=lambda item: -abs(item[2]))[:TOP_K]
         strongest.sort(key=lambda item: item[0])
         return tuple((token, round(weight, 3)) for _, token, weight in strongest)
     except Exception as exc:  # pragma: no cover - defensive

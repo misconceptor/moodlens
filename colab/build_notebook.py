@@ -1,0 +1,148 @@
+"""Generate ``colab/moodlens_train.ipynb`` from source.
+
+The notebook is a build artifact: keeping it generated means the cell contents are
+reviewable as Python in a diff instead of as hand-edited JSON, and the runbook in
+``colab/README.md`` cannot drift from it.
+
+    python3 colab/build_notebook.py && make bundle
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+OUT = REPO / "colab" / "moodlens_train.ipynb"
+
+
+def md(text: str) -> dict:
+    return {"cell_type": "markdown", "metadata": {}, "source": text.splitlines(keepends=True)}
+
+
+def code(text: str) -> dict:
+    return {
+        "cell_type": "code",
+        "execution_count": None,
+        "metadata": {},
+        "outputs": [],
+        "source": text.splitlines(keepends=True),
+    }
+
+
+CELLS = [
+    md(
+        """# MoodLens — train the transformer (W3)
+
+Runtime → **Change runtime type → T4 GPU**, then run every cell top to bottom.
+
+~15 minutes total. What this produces: `training/artifacts/` containing the float
+checkpoint, the ONNX graph (int8, or fp32 with `shipped_precision: fp32-fallback`),
+calibration, thresholds and a run report with versions + git SHA. Download the zip
+at the end and hand it back — every number in the report is recomputed locally from
+that artifact, never copied out of here.
+"""
+    ),
+    code(
+        """# 1. Is there actually a GPU?
+!nvidia-smi -L || echo 'NO GPU — training will crawl on CPU. Stop and set Runtime -> T4.'
+import torch; print('torch', torch.__version__, '| cuda', torch.cuda.is_available())
+"""
+    ),
+    code(
+        """# 2. Deps. Colab ships torch; these are the versions the artifact contract pins.
+#    onnxscript is required by torch 2.x's ONNX exporter.
+!pip install -q "transformers>=4.40,<5" "onnx>=1.15" "onnxruntime>=1.17" onnxscript
+"""
+    ),
+    code(
+        """# 3. Upload dist/moodlens-code.zip (repo snapshot), then unpack it.
+from google.colab import files
+uploaded = files.upload()          # choose moodlens-code.zip
+name = next(iter(uploaded))
+!mkdir -p /content/moodlens && unzip -q -o "$name" -d /content/moodlens
+%cd /content/moodlens
+!ls
+"""
+    ),
+    code(
+        """# 4. Sanity: label order, deps, and the hyperparameters that will run.
+!python -c "import sys; sys.path.insert(0,'backend'); from app.mapping.labels import EMOTIONS; print(len(EMOTIONS), EMOTIONS[:3], EMOTIONS[-1])"
+!python -c "import transformers, onnx, onnxruntime, onnxscript; print('deps ok')"
+!sed -n '1,40p' training/configs/train.yaml
+"""
+    ),
+    code(
+        """# 5. Data: downloads the official GoEmotions split (7 MB), builds JSONL + stats.
+!python training/prepare_data.py
+"""
+    ),
+    code(
+        """# 6. Train. 3 epochs on the full split; the log prints ex/s and an ETA every 50 steps.
+#    If the ETA looks wrong (>20 min/epoch), the first log line will say device=cpu.
+!python training/train.py --device cuda
+"""
+    ),
+    code(
+        """# 7. Calibrate: per-label thresholds + temperature, fitted on dev, ECE reported.
+!python training/calibrate.py
+"""
+    ),
+    code(
+        """# 8. Export to ONNX (int8 with an fp32 fallback) + the torch<->onnx parity gate.
+#    A non-zero exit here is information, not a crash: read the parity numbers.
+!python training/export_onnx.py
+"""
+    ),
+    code(
+        """# 9. Show what was produced, then zip and download it.
+!ls -la training/artifacts
+!cat training/artifacts/parity.json || true
+!cat training/artifacts/card.json || true
+
+!cd /content/moodlens && zip -qr /content/moodlens-artifacts.zip training/artifacts -x 'training/artifacts/b2/*'
+import os
+print('zip size MB', round(os.path.getsize('/content/moodlens-artifacts.zip') / 1e6, 1))
+from google.colab import files
+files.download('/content/moodlens-artifacts.zip')
+"""
+    ),
+    md(
+        """## If something goes wrong
+
+| symptom | fix |
+|---|---|
+| `NO GPU` in cell 1 | Runtime → Change runtime type → T4 GPU, then Runtime → Restart |
+| CUDA out of memory | rerun cell 6 as `!python training/train.py --device cuda --batch-size 8` |
+| `ex/s` far below 100 | you are on CPU; the first log line shows `device=cuda` or `device=cpu` |
+| parity over tolerance | keep going — the exporter ships fp32 and records `shipped_precision`; report it, do not hide it |
+| session died mid-run | artifacts are rewritten every epoch, but they die with the runtime — rerun from cell 5 |
+
+**Reduced-budget fallback** (if no T4 is available): run cell 6 as
+`!python training/train.py --device cuda --epochs 1 --limit 15000` and say so — the
+model card has to state the budget next to the number.
+"""
+    ),
+]
+
+
+def main() -> int:
+    notebook = {
+        "cells": CELLS,
+        "metadata": {
+            "accelerator": "GPU",
+            "colab": {"provenance": [], "toc_visible": True},
+            "kernelspec": {"display_name": "Python 3", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 0,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(notebook, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {OUT.relative_to(REPO)} ({OUT.stat().st_size} bytes, {len(CELLS)} cells)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

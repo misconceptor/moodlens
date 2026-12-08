@@ -128,6 +128,7 @@ class OnnxPredictor:
             tokenizer = AutoTokenizer.from_pretrained(str(settings.artifacts_dir))
             thresholds = _load_thresholds(settings.thresholds_path)
             temperature = _load_temperature(settings.calibration_path)
+            model_version = _load_model_version(settings) or settings.model_version
         except Exception as exc:  # pragma: no cover - corrupt artifact
             logger.warning("ONNX artifacts unusable, falling back to lexicon: %s", exc)
             return None, f"load-failed:{type(exc).__name__}"
@@ -138,7 +139,7 @@ class OnnxPredictor:
                 tokenizer=tokenizer,
                 thresholds=thresholds,
                 temperature=temperature,
-                model_version=settings.model_version,
+                model_version=model_version,
                 device="cpu",
             ),
             "ok",
@@ -230,6 +231,25 @@ def _load_thresholds(path: Path) -> dict[str, float]:
             if label in thresholds and isinstance(value, (int, float)):
                 thresholds[label] = float(value)
     return thresholds
+
+
+def _load_model_version(settings: Settings) -> str | None:
+    """Read the version the artifact itself reports.
+
+    The card is written by the exporter and names the backbone that was actually
+    trained. Trusting ``settings.model_version`` instead would let a bert-tiny
+    artifact serve under a "distilroberta" label — a quiet lie of exactly the kind
+    the degradation flags exist to prevent.
+    """
+    card = settings.artifacts_dir / "card.json"
+    if not card.exists():
+        return None
+    try:
+        payload = json.loads(card.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    version = payload.get("model_version")
+    return str(version) if isinstance(version, str) and version else None
 
 
 def _load_temperature(path: Path) -> float:
