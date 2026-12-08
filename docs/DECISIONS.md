@@ -185,3 +185,19 @@ acceptance that cannot be automated, so `prepare_data.py` takes `--vad-lexicon`
 and otherwise averages a hand-written (valence, arousal) point per emotion. The
 JSONL records `vad_source` per example so no later head-B metric can be reported
 without knowing which supervision produced it.
+
+## Training run (W3)
+
+**D33. The training path is frozen once an artifact exists.** The first real run
+(Colab T4, 3 epochs, 26 min) produced 85 ex/s. Two known inefficiencies remain:
+static `padding="max_length"`, and fp32 without AMP — together roughly 2–3× of
+wasted compute. They are left in place on purpose: the artifact was produced by this
+code, and improving the trainer afterwards would make `train_report.json`
+unreproducible from the shipped source. Fixes land as W4 optimisations, with the
+next run's report saying which flags were used.
+
+**D34. `--device` must be explicit in every training script, and logged.** The
+calibration step silently ran on CPU on the first Colab run (model loaded, never
+moved) — invisible until a 30-minute hang. Every script now resolves the device
+explicitly and prints it in its first line, and `train_report.json` records it, so a
+slow run can never be mistaken for a fast one.
