@@ -1,0 +1,55 @@
+{
+  "verdict": {
+    "signal": "char 4-gram LM, add-0.1 smoothing, mean per-char NLL",
+    "auroc_gate": 0.9,
+    "fpr_gate": 0.02,
+    "in_domain_fpr_at_threshold": 0.02,
+    "families_passing": [
+      "gibberish",
+      "foreign",
+      "code",
+      "structured"
+    ],
+    "usable": true,
+    "mean_auroc": 0.9513,
+    "not_transformer_perplexity": true
+  },
+  "families": [
+    {
+      "family": "gibberish",
+      "items": 120,
+      "mean_nll": 4.614,
+      "auroc": 0.9989,
+      "tpr_at_threshold": 1.0
+    },
+    {
+      "family": "foreign",
+      "items": 120,
+      "mean_nll": 12.067,
+      "auroc": 1.0,
+      "tpr_at_threshold": 1.0
+    },
+    {
+      "family": "code",
+      "items": 120,
+      "mean_nll": 3.8904,
+      "auroc": 0.9893,
+      "tpr_at_threshold": 0.8583
+    },
+    {
+      "family": "structured",
+      "items": 120,
+      "mean_nll": 4.3995,
+      "auroc": 0.9978,
+      "tpr_at_threshold": 1.0
+    },
+    {
+      "family": "word_salad",
+      "items": 120,
+      "mean_nll": 2.3448,
+      "auroc": 0.7703,
+      "tpr_at_threshold": 0.0
+    }
+  ],
+  "threshold": 3.099021425821608
+}

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     uncertain_threshold: float = 0.35
     #: Emotions under this probability are not offered as emoji candidates.
     emoji_min_prob: float = 0.15
+    #: Character n-gram OOD flag (REPORT §8d). On by default: a confident emotion for
+    #: "asdf qwer zxcv" is the one failure the calibration work could not fix, and this
+    #: signal fixes it. Turn it off with MOODLENS_OOD_GUARD=false to get the old
+    #: over-confident behaviour back.
+    ood_guard: bool = True
 
     # --- storage ---------------------------------------------------------
     database_url: str = f"sqlite:///{REPO_ROOT / 'moodlens.db'}"

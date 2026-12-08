@@ -19,7 +19,8 @@ finished product. Being precise about what exists:
 |---|---|
 | FastAPI app, all §6 endpoints, SSE arc stream | **working** |
 | 28-label mapping, 7 archetypes, 12-param face rig, emoji table | **working, validated at boot** |
-| Calibrated abstention ("this text is ambiguous") | **working** — 6.5% of GoEmotions test items abstain after isotonic calibration; OOD input still over-confident, and four candidate detectors were measured and rejected (REPORT §8b–8c) |
+| Calibrated abstention ("this text is ambiguous") | **working** — 6.5% of GoEmotions test items abstain after isotonic calibration |
+| Out-of-domain flag ("this text is unlike my training data") | **working** — char 4-gram LM, AUROC 0.999 gibberish / 1.000 Cyrillic / 0.998 structured at a 2% false-alarm rate; misses word salad; flags without rewriting the prediction (REPORT §8d) |
 | Crisis guardrail + supportive panel | **working** |
 | SQLite store, session history, 30-day retention job, feedback | **working** |
 | Token-attribution explanations | **working**, integrated gradients on the real model |
@@ -43,7 +44,7 @@ string. Delete the artifacts and the same build degrades to B1 with
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 158 tests
+make test         # 167 tests
 ```
 
 The whole app in one container — **one port, all four pages**:

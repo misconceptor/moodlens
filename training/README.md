@@ -51,6 +51,7 @@ epochs, batch 16, max_len 128, seed 42, 10% linear warmup, weight decay 0.01,
 | `train.py` | not yet — W3 (two-head distilroberta) |
 | `calibrate.py` | **done** — per-label thresholds + temperature, ECE before/after |
 | `calibrate_isotonic.py` | **done** — per-label isotonic curves; supersedes temperature (ECE 0.113 → 0.006) and is what serves |
+| `export_ood_lm.py` | **done** — character 4-gram LM over the train split + dev-calibrated threshold, shipped as `artifacts/ood_lm.json` (0.5 MB) |
 | `export_onnx.py` | not yet — W4 (dynamic int8, parity check, `torch/` for the explainer) |
 | `evaluate.py` | **partly** — `eval/evaluate.py` compares B1 vs B2; B3 rows arrive in W4 |
 

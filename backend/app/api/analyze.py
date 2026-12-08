@@ -21,6 +21,7 @@ from .schemas import (
     EmotionScore,
     ExplanationToken,
     FaceOut,
+    OODInfo,
     SentenceEvent,
     SupportOut,
     VadOut,
@@ -80,6 +81,7 @@ def to_response(analysis: Analysis, latency_ms: float) -> AnalyzeResponse:
         ],
         latency_ms=round(latency_ms, 2),
         support=_support(analysis),
+        ood=OODInfo(**analysis.ood.as_dict()) if analysis.ood is not None else None,
     )
 
 
@@ -100,6 +102,7 @@ def analyze(
         mappings=container.mappings,
         settings=container.settings,
         guardrail=container.guardrail,
+        ood=container.ood,
     )
     latency_ms = (time.perf_counter() - started) * 1000.0
 
@@ -133,6 +136,7 @@ def analyze_stream(
         mappings=container.mappings,
         settings=container.settings,
         guardrail=container.guardrail,
+        ood=container.ood,
     )
 
     async def event_stream() -> AsyncIterator[str]:

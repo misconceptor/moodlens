@@ -124,6 +124,16 @@ export default function Studio() {
           {error}
         </p>
       )}
+      {analysis?.ood?.flagged && (
+        <p className="banner banner--warn" role="status">
+          <strong>This text does not look like the text this model was trained on.</strong>{" "}
+          It reads {analysis.ood.score.toFixed(2)} against a familiarity threshold of{" "}
+          {analysis.ood.threshold.toFixed(2)} (a character n-gram language model fitted on
+          the training corpus). Nonsense, code, other languages and structured data trip
+          this. The emotions below are still what the model computed — they are simply
+          unlikely to mean anything.
+        </p>
+      )}
 
       <section className="panel input-panel">
         <label className="field-label" htmlFor="text">

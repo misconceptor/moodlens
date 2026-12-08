@@ -393,3 +393,22 @@ class trained on augmented OOD) and nothing shipped: a gate that fires on 4% of 
 nonsense while flagging real sentences is worse than honest over-confidence, because it
 looks like a fix. The two arms and the failed gate are in the report so the next person
 does not spend a day rediscovering this.
+
+**D50. The OOD guard ships, because the fifth signal actually passed the gate the first
+four failed — and because it reports rather than rewrites.** §8b and §8c rejected four
+signals; §8c named LM scoring as the fix. I tested the cheap version (character 4-gram LM
+on train rows, threshold on dev) against the *same* pre-registered gate: 4/5 families at
+AUROC ≥ 0.99, gibberish and Cyrillic caught 100% at a 2% false-alarm rate, word salad
+caught 0% (real words are perfectly predictable character by character — that limit is
+named in the response's own documentation rather than hidden). Shipping decision, made
+before seeing the numbers and held to after: the flag is **additive**. It adds
+`ood: {flagged, score, threshold, signal}` to the response and a banner in the Studio; it
+does not touch `state`, the probabilities, the emoji or the face. The temptation was to
+map OOD → `uncertain`, which would have been tidier and would have made the two rules
+indistinguishable in the logs — and would have let a broken detector silently rewrite
+predictions. `asdf qwer zxcv` now says `confident, neutral 0.959, flagged: true`: both
+facts, side by side, for the reader to weigh. Default is on because 0/30 curated
+GoEmotions-style items fire and only 2% of in-domain rows do by construction;
+`MOODLENS_OOD_GUARD=false` exists for anyone who prefers the old silence. `/health`
+reports `available: false` when the artifact is missing, because a guard that vanishes
+without a trace is worse than no guard.

@@ -94,6 +94,15 @@ def health(container: ContainerDep) -> HealthResponse:
             "predictions": container.repository.count(),
             "retention_days": container.settings.retention_days,
         },
+        # Says whether the guard is *live*, not merely requested: a missing artifact
+        # leaves the app running with the old over-confident behaviour, and that must be
+        # visible instead of being discovered from a response that has no flag on it.
+        ood={
+            "enabled": container.settings.ood_guard,
+            "available": container.ood is not None,
+            "threshold": container.ood.threshold if container.ood else None,
+            "signal": "char-4gram-lm" if container.ood else None,
+        },
     )
 
 

@@ -264,6 +264,65 @@ neither is in this repo. Reported as **not solved**, with the numbers that show 
 with the pre-registered gate that failed rather than a threshold quietly relaxed until
 something passed.
 
+### 8d. An in-domain language-model score does work, and it ships (`eval/ood_lm_probe.py`, `training/export_ood_lm.py`)
+
+§8c named the fix, so the fix was tested — the cheap end of it: a **character 4-gram
+language model** with add-0.1 smoothing, trained on GoEmotions train rows and nothing else.
+Score = mean per-character negative log-likelihood; higher means less familiar. Same five
+families, same seed, same pre-registered gate as §8c (AUROC ≥ 0.90 on ≥ 3 families, ≤ 2%
+in-domain false alarms at the 98th-percentile threshold).
+
+| OOD family | mean NLL | AUROC | caught @2% FPR |
+|---|---|---|---|
+| gibberish | 4.61 | **0.999** | 100% |
+| foreign (Cyrillic) | 12.07 | **1.000** | 100% |
+| code (Python/SQL/shell) | 3.89 | **0.989** | 86% |
+| structured (JSON/logs/HTML) | 4.40 | **0.998** | 100% |
+| word salad (real English, meaningless order) | 2.35 | 0.770 | 0% |
+| **mean** | — | **0.951** | — |
+
+Four of five families pass; the gate is met. The shipped artifact is a *different fit* —
+train split (43,410 rows) rather than the 1,200-row dev reference, threshold calibrated on
+dev (2.724 at 2% FPR), 5,199 contexts after pruning, **0.5 MB** — and measures better, not
+worse (code 0.993, word salad 0.898, threshold 2.724). That ordering matters: the report
+quotes the artifact that actually serves, and the probe stays as the independent check.
+
+The one family that fails is the informative one: **word salad is not caught**, because
+real English words in meaningless order are perfectly predictable character by character.
+Catching that needs syntax, not surface statistics. So the guard is honest about its own
+scope in the response it produces: it flags *unfamiliar surface form*, not *meaningless
+content*.
+
+**What shipped.** `ood_lm.json` in the artifacts directory, loaded at startup; every
+`/analyze` response carries `ood: {flagged, score, threshold, signal}`; `/health` reports
+`{enabled, available, threshold, signal}` so a missing artifact is visible rather than
+silently disabling the guard; the Studio shows a banner when flagged. Two deliberate
+non-decisions:
+
+1. **The flag never rewrites the prediction.** No silent demotion to `uncertain`, no
+   suppressed emotions, no `state` change: the response keeps saying `confident`,
+   `neutral` 0.959 *and* `flagged: true`. A user can see both facts and judge. Folding
+   the two rules into one state would hide which of them fired — the mistake `§8b`
+   warned about in the other direction.
+2. **The default is on, chosen on measured false alarms, not on vibes.** 0/30 curated
+   GoEmotions-style items in the study pack fire at the 2% operating point, and 2% of
+   genuine in-domain rows fire by construction. `MOODLENS_OOD_GUARD=false` restores the
+   old over-confident behaviour for anyone who would rather have the noise gone.
+
+Verified end to end, in the **container** (not just the dev server), against the image that
+ships: `ood: {"enabled": true, "available": true, "threshold": 2.724}` on `/health`, and
+on `/analyze` — structured JSON 5.32, log line 4.96, Python code 4.91, gibberish 5.83,
+Cyrillic 12.24, all flagged; "The meal was fine, nothing special." 1.81 and "Honestly I am
+not sure how I feel about any of this." 1.51, both clean. Every flagged response still
+carries `state: confident, neutral 0.96` — the flag is a second fact, not a correction.
+
+One observed limitation worth naming because it was the first thing I tried: a *short*
+SQL fragment (`SELECT id FROM predictions WHERE session = ?`) scored 2.49 and did **not**
+flag. That is consistent with the 86% catch rate above — the code family is caught most,
+not all, of the time, and short snippets of familiar-looking English words are the hard
+case. The banner says the input is unlike the training text; it does not claim to be a
+filter, and nothing in the app treats a flag as a block.
+
 ## 9. What this report does not claim
 
 - No claim of fairness. One crude surface probe with n = 10 is not an audit.

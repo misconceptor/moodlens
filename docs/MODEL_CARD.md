@@ -145,16 +145,24 @@ GoEmotions test items** abstain and the neutral tilted-head pose appears for rea
 confidence distribution, so an explicit OOD signal remains future work. A confident
 answer on nonsense is not evidence that the model understood it.
 
-**Four OOD signals have now been measured and all four fail** (`eval/ood_probe.py`,
-`eval/ood_embedding_probe.py`, REPORT §8b–8c): unknown-token ratio (byte-level BPE never
-emits `<unk>`), predictive entropy (gibberish is *less* entropic: 0.013 vs 0.088),
-Mahalanobis distance to a Ledoit–Wolf Gaussian (mean AUROC 0.63), and kNN distance to the
-dev embeddings (mean AUROC 0.29 — **below chance**). The last two fail in the same
-direction, and the reason is a property of this model's geometry: text that carries no
-emotion lands near *neutral*, the dominant class at the centre of the distribution, so
-distance ranks empty text as more typical than real text. A working detector needs an
-information-based signal (LM perplexity under an in-domain model) or a trained unknown
-class — not a heuristic, and not shipped here.
+**Four OOD signals failed; the fifth ships.** Measured and rejected
+(`eval/ood_probe.py`, `eval/ood_embedding_probe.py`, REPORT §8b–8c): unknown-token ratio
+(byte-level BPE never emits `<unk>`), predictive entropy (gibberish is *less* entropic:
+0.013 vs 0.088), Mahalanobis distance to a Ledoit–Wolf Gaussian (mean AUROC 0.63) and kNN
+distance (0.29 — **below chance**). The distance signals invert because emotionless text
+lands near `neutral`, the dominant class at the centre of the distribution: proximity
+measures centrality, not typicality.
+
+What works is an **in-domain language-model score**: a character 4-gram LM fitted on the
+train split, mean per-character NLL, threshold calibrated on dev at a 2% false-alarm rate
+(REPORT §8d). At that operating point it catches gibberish, Cyrillic and structured data
+100%, code 86%, and **misses word salad entirely** (real English words in meaningless
+order are perfectly predictable character by character — named as a limit, not hidden).
+Shipped as `ood_lm.json` (0.5 MB), reported per response as
+`ood: {flagged, score, threshold, signal}`, surfaced as a Studio banner. It flags the
+**input's surface form** and never rewrites the prediction: `asdf qwer zxcv` still returns
+`confident, neutral 0.959` *plus* `flagged: true`. Set `MOODLENS_OOD_GUARD=false` to
+disable.
 
 ## Fairness and bias
 

@@ -45,6 +45,13 @@ export interface Support {
   resources: { region: string; text: string }[];
 }
 
+export interface OodFlag {
+  flagged: boolean;
+  score: number;
+  threshold: number;
+  signal: string;
+}
+
 export interface Analysis {
   prediction_id: string;
   model_version: string;
@@ -59,6 +66,7 @@ export interface Analysis {
   explanation: ExplanationToken[];
   latency_ms: number;
   support: Support | null;
+  ood: OodFlag | null;
 }
 
 export interface ArcSentence {

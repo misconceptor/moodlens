@@ -87,6 +87,15 @@ class SupportOut(BaseModel):
     resources: list[CrisisResourceOut]
 
 
+class OODInfo(BaseModel):
+    """Out-of-domain flag (REPORT §8d): describes the input, not the prediction."""
+
+    flagged: bool
+    score: float
+    threshold: float
+    signal: str
+
+
 class AnalyzeResponse(BaseModel):
     prediction_id: str
     model_version: str
@@ -101,6 +110,7 @@ class AnalyzeResponse(BaseModel):
     explanation: list[ExplanationToken]
     latency_ms: float
     support: SupportOut | None = None
+    ood: OODInfo | None = None
 
 
 class SentenceEvent(BaseModel):
@@ -168,6 +178,7 @@ class HealthResponse(BaseModel):
     mapping_version: str
     predictor: dict[str, object]
     storage: dict[str, object]
+    ood: dict[str, object] = {}
 
 
 class GuardrailRequest(BaseModel):

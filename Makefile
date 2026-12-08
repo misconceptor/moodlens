@@ -52,6 +52,9 @@ eval: baseline ## write eval/reports/baselines.{md,json} (B3=1 adds the onnx art
 isotonic: ## fit per-label isotonic curves on dev, write artifacts/isotonic.json
 	$(PY) training/calibrate_isotonic.py --write
 
+ood: ## fit + export the OOD character n-gram LM, threshold calibrated on dev
+	$(PY) training/export_ood_lm.py --write
+
 study: ## blank human-study sheets (10 raters + second annotator), answer key stripped
 	$(PY) eval/human_study_analysis.py --make-templates study/ --raters 10
 

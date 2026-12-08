@@ -20,6 +20,8 @@ from fastapi import Depends, HTTPException, Request, Response, status
 
 from .config import Settings, get_settings
 from .mapping.labels import MappingRegistry
+from .ml.ood import NAME as OOD_NAME
+from .ml.ood import OutOfDomainDetector
 from .ml.predictor import PredictorRegistry
 from .safety.guardrail import Guardrail
 from .store.repo import Repository
@@ -74,6 +76,7 @@ class Container:
     repository: Repository
     limiter: RateLimiter
     started_at: float
+    ood: OutOfDomainDetector | None = None
 
     @classmethod
     def create(cls, settings: Settings | None = None) -> Container:
@@ -85,6 +88,18 @@ class Container:
             logger.exception("mapping configs failed validation; refusing to start")
             raise
 
+        ood: OutOfDomainDetector | None = None
+        if settings.ood_guard:
+            path = settings.artifacts_dir / OOD_NAME
+            try:
+                ood = OutOfDomainDetector.load(path)
+            except FileNotFoundError:
+                # Missing artifact is not fatal: the app runs, over-confident, as before.
+                # /health says so, because silence here would look like a working guard.
+                logger.warning("OOD guard requested but %s is missing; flag disabled", path)
+            except Exception:
+                logger.exception("OOD artifact %s is unreadable; flag disabled", path)
+
         return cls(
             settings=settings,
             mappings=mappings,
@@ -95,6 +110,7 @@ class Container:
                 limit=settings.rate_limit_requests, window_s=settings.rate_limit_window_s
             ),
             started_at=time.monotonic(),
+            ood=ood,
         )
 
     @property

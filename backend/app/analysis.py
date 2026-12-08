@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from .config import Settings
 from .mapping.face import compose_face, guardrail_pose, uncertain_pose
 from .mapping.labels import MappingRegistry, collapse_to_archetypes, top_emotions
+from .ml.ood import OODVerdict, OutOfDomainDetector
 from .ml.predictor import PredictorRegistry
 from .safety.guardrail import Guardrail, GuardrailHit
 
@@ -48,6 +49,7 @@ class Analysis:
     face: dict[str, float]
     explanation: tuple[tuple[str, float], ...]
     guardrail: GuardrailHit | None = None
+    ood: OODVerdict | None = None
 
 
 @dataclass(frozen=True)
@@ -145,6 +147,7 @@ def analyze_one(
     mappings: MappingRegistry,
     settings: Settings,
     guardrail: Guardrail,
+    ood: OutOfDomainDetector | None = None,
 ) -> Analysis:
     """Analyse a single piece of text (one sentence, or the whole input)."""
     model_version = registry.predictor.model_version
@@ -182,6 +185,10 @@ def analyze_one(
         emojis=select_emojis(ranked, mappings, settings.emoji_min_prob),
         face=face.as_dict(),
         explanation=raw.explanation,
+        # Additive on purpose: the flag describes the *input*, not the prediction, so it
+        # never rewrites the probabilities or the state. Silently demoting a confident
+        # answer to "uncertain" would hide which of the two rules fired.
+        ood=ood.check(text) if ood is not None else None,
     )
 
 
@@ -193,6 +200,7 @@ def analyze_arc(
     mappings: MappingRegistry,
     settings: Settings,
     guardrail: Guardrail,
+    ood: OutOfDomainDetector | None = None,
 ) -> tuple[list[ArcStep], bool]:
     """Analyse a paragraph sentence by sentence. Returns ``(steps, truncated)``."""
     hit = guardrail.check(text)
@@ -217,6 +225,7 @@ def analyze_arc(
                 mappings=mappings,
                 settings=settings,
                 guardrail=guardrail,
+                ood=ood,
             ),
         )
         for sentence in sentences

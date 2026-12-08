@@ -1,0 +1,40 @@
+{
+  "artifact": "training/artifacts/ood_lm.json",
+  "threshold": 2.7244,
+  "dev_fpr": 0.02,
+  "families": [
+    {
+      "family": "gibberish",
+      "auroc": 0.9994,
+      "tpr": 1.0
+    },
+    {
+      "family": "foreign",
+      "auroc": 1.0,
+      "tpr": 1.0
+    },
+    {
+      "family": "code",
+      "auroc": 0.9934,
+      "tpr": 0.8583
+    },
+    {
+      "family": "structured",
+      "auroc": 0.9992,
+      "tpr": 1.0
+    },
+    {
+      "family": "word_salad",
+      "auroc": 0.8975,
+      "tpr": 0.0333
+    }
+  ],
+  "trained_on": {
+    "split": "train",
+    "rows": 43410
+  },
+  "threshold_on": {
+    "split": "dev",
+    "rows": 1200
+  }
+}

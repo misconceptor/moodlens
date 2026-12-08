@@ -99,12 +99,15 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
   tested analysis script (`eval/human_study_analysis.py`) with κ cross-checked against
   scikit-learn.
 - ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
-  0.006, abstention revived. The remaining gap is an **out-of-domain signal**, and four
-  candidates have now been measured and rejected: unk-ratio (byte-level BPE has no
-  `<unk>`), entropy (gibberish is *less* entropic), Mahalanobis (mean AUROC 0.63) and kNN
-  (0.29, below chance). Both distance signals invert for the same reason — emotionless
-  text sits near `neutral`, the dominant class in the middle of the distribution. Real
-  fix: an LM-perplexity score or a trained unknown class. See REPORT §8b–8c.
+  0.006, abstention revived.
+- ~~**Out-of-domain signal**~~ — **done**, after four failures (`eval/ood_probe.py`,
+  `eval/ood_embedding_probe.py`): unk-ratio, entropy, Mahalanobis (AUROC 0.63) and kNN
+  (0.29, below chance) all invert for the same reason — emotionless text sits near
+  `neutral`, the dominant class in the middle of the distribution. A character 4-gram LM
+  scored against the train corpus works (**AUROC 0.999 gibberish / 1.000 Cyrillic / 0.998
+  structured**, threshold at a 2% dev false-alarm rate) and ships as `ood_lm.json` (0.5 MB).
+  It misses word salad, and it flags rather than rewrites: `asdf qwer zxcv` returns
+  `confident, neutral 0.959, flagged: true`. See REPORT §8d, D50.
 - **int8 / fp16 serving** — meets size goals only if a recipe passes parity.
 - **More epochs** — dev F1 was still climbing at epoch 3 (0.376 → 0.392 → 0.404).
 - No claim of fairness from a 10-sentence probe, no claim of calibration, no claim that
