@@ -79,6 +79,25 @@ def test_analysis_carries_the_flag_but_keeps_the_prediction(artifacts_dir: Path)
     assert analysis.emotions[0][0] == "joy"
 
 
+@requires_artifact
+def test_a_digit_free_ordinary_sentence_is_clean() -> None:
+    """The property the banner's credibility rests on.
+
+    Note the qualifier: *digit-free*. "The meeting is at 3pm in room 204." does flag
+    (measured 3.25 against a 2.72 threshold), because GoEmotions contains almost no
+    digits — REPORT §8d documents that false-alarm class instead of retuning the model
+    after seeing it. This test pins the part that must keep working.
+    """
+    detector = OutOfDomainDetector.load(SHIPPED)
+    for text in (
+        "I love this so much, it is amazing!",
+        "The meal was fine, nothing special.",
+        "Honestly I am not sure how I feel about any of this.",
+        "Yeah that was inexcusable",
+    ):
+        assert detector.check(text).flagged is False, text
+
+
 def test_without_a_detector_there_is_no_flag(artifacts_dir: Path) -> None:
     registry = PredictorRegistry(StubPredictor({"joy": 0.92}), "stub")
     analysis = analyze_one(

@@ -164,6 +164,12 @@ Shipped as `ood_lm.json` (0.5 MB), reported per response as
 `confident, neutral 0.959` *plus* `flagged: true`. Set `MOODLENS_OOD_GUARD=false` to
 disable.
 
+Two measured limits, stated rather than discovered by a user: **numbers and times trip
+it** ("The meeting is at 3pm in room 204." flags at 3.25, because GoEmotions has almost no
+digits), and a short SQL fragment scored 2.49 and did not flag. Measured false-alarm rate
+on curated ordinary sentences is 2/40 (5%); on GoEmotions rows it is 2% by construction.
+The flag means *"unlike the training corpus"*, not *"meaningless"*.
+
 ## Fairness and bias
 
 - **A probe has been run** (`eval/bias_probe.py`, REPORT §8a / D44), with the important

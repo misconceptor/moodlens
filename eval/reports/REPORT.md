@@ -323,6 +323,23 @@ not all, of the time, and short snippets of familiar-looking English words are t
 case. The banner says the input is unlike the training text; it does not claim to be a
 filter, and nothing in the app treats a flag as a block.
 
+**Measuring it against the fixture found a false-alarm class, which is now disclosed.**
+2 of the 40 curated golden-set sentences fire: "Phew, the exam is finally over. What a
+relief." (2.73, just over the 2.72 threshold) and — the informative one — "**The meeting
+is at 3pm in room 204.**" (3.25). That sentence is perfectly ordinary English and the flag
+is noise for a user. The per-character breakdown says why: in GoEmotions, digits are
+almost absent, so `at 3` costs 11.8 nats, `om 2` 9.8 and ` 20 4` 8.3, and the unseen
+contexts `3pm `, `204.` cost 6.1 each. The model is right that this text is unlike its
+training corpus; it is simply not the kind of unfamiliarity a user cares about.
+
+Left as measured rather than retuned, deliberately: masking digits before scoring would
+almost certainly remove this false alarm, and it is exactly the kind of post-hoc change
+that invalidates a pre-registered gate. It is written down here as the next arm to run
+*with its own before/after numbers on this same fixture*, not quietly folded in after the
+first number looked embarrassing. The honest summary of what ships: **2% of GoEmotions
+rows and 5% of curated ordinary sentences flag, and the flag means "unlike GoEmotions",
+not "meaningless".**
+
 ## 9. What this report does not claim
 
 - No claim of fairness. One crude surface probe with n = 10 is not an audit.
