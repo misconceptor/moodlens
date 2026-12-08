@@ -52,6 +52,11 @@ import torch; print('torch', torch.__version__, '| cuda', torch.cuda.is_availabl
     code(
         """# 2. Deps. Colab ships torch; these are the versions the artifact contract pins.
 #    onnxscript is required by torch 2.x's ONNX exporter.
+#
+#    EXPECTED pip advisory: huggingface-hub gets downgraded below 1.0, so gradio /
+#    diffusers / gradio-client in Colab's image complain. We never import them, and
+#    transformers 4.x itself requires huggingface-hub<1.0. Cell 4 proves the stack we
+#    actually use still works — treat that as the verdict, not this warning.
 !pip install -q "transformers>=4.40,<5" "onnx>=1.15" "onnxruntime>=1.17" onnxscript
 """
     ),
@@ -66,9 +71,11 @@ name = next(iter(uploaded))
 """
     ),
     code(
-        """# 4. Sanity: label order, deps, and the hyperparameters that will run.
+        """# 4. Sanity: label order, deps, and the decisive check — actually load the backbone.
+#    This is the cell that settles whether the pip advisory in cell 2 mattered.
 !python -c "import sys; sys.path.insert(0,'backend'); from app.mapping.labels import EMOTIONS; print(len(EMOTIONS), EMOTIONS[:3], EMOTIONS[-1])"
 !python -c "import transformers, onnx, onnxruntime, onnxscript; print('deps ok')"
+!python -c "from transformers import AutoTokenizer, AutoModel; t = AutoTokenizer.from_pretrained('distilroberta-base'); m = AutoModel.from_pretrained('distilroberta-base'); print('hub+tokenizers ok, hidden =', m.config.hidden_size)"
 !sed -n '1,40p' training/configs/train.yaml
 """
     ),

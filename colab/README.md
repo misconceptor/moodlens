@@ -47,6 +47,12 @@ Regenerate both with `make bundle`.
 
 ## Known sharp edges (found during the local smoke run)
 
+- **A pip advisory about `huggingface-hub` vs `gradio`/`diffusers` is expected and
+  harmless.** Colab's image ships those UI libraries, which now want
+  `huggingface-hub>=1.x`; `transformers 4.x` requires `<1.0`, so installing it
+  downgrades the hub and pip reports the conflict. Nothing in this project imports
+  gradio or diffusers. The decisive test is cell 4, which loads the actual backbone —
+  if that prints `hub+tokenizers ok, hidden = 768`, the advisory did not matter.
 - **int8 can miss the parity gate.** On a toy model, dynamic int8 drifted 0.073 in
   probability (top-1 agreement 0.88) while fp32 matched torch exactly (0.000000,
   top-1 1.00). The exporter therefore ships fp32 and records
