@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
+from app.main import create_app
 from conftest import make_settings
+from fastapi.testclient import TestClient
 
 
 def test_without_a_build_the_api_root_explains_itself(artifacts_dir: Path) -> None:
@@ -47,6 +47,4 @@ def test_a_static_dir_without_index_html_falls_back_to_json(artifacts_dir: Path)
 
 
 def _app(settings):  # noqa: ANN001, ANN202 - tiny local helper for readability
-    from app.main import create_app
-
     return create_app(settings)
