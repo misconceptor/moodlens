@@ -47,6 +47,11 @@ Regenerate both with `make bundle`.
 
 ## Known sharp edges (found during the local smoke run)
 
+- **`calibrate.py` needs the device explicitly.** The first Colab run collected dev/test
+  logits on CPU because the script loaded the checkpoint and never moved it — 10k
+  sequences on 2 cores, ~30 minutes, with no progress output so it looked hung. Fixed:
+  `--device auto` (default), batch 128, and a progress line every 40 batches. The same
+  class of bug is why `train.py` prints `device=` in its first line.
 - **A pip advisory about `huggingface-hub` vs `gradio`/`diffusers` is expected and
   harmless.** Colab's image ships those UI libraries, which now want
   `huggingface-hub>=1.x`; `transformers 4.x` requires `<1.0`, so installing it

@@ -49,8 +49,15 @@ def load_rows(split: str, limit: int = 0) -> list[dict]:
     return rows[:limit] if limit else rows
 
 
-def collect_logits(model, tokenizer, texts: list[str], max_len: int, batch: int = 64):
-    """Raw Head A logits and range-scaled Head B outputs, as numpy arrays."""
+def collect_logits(
+    model, tokenizer, texts: list[str], max_len: int, batch: int, device: str, log_every: int = 40
+):
+    """Raw Head A logits and range-scaled Head B outputs, as numpy.
+
+    Kept device-agnostic on purpose: calibration is the one place a CPU-only run is
+    tempting, and 10k sequences on 2 CPU cores takes half an hour. The first Colab
+    run did exactly that.
+    """
     import torch
 
     logits: list[np.ndarray] = []
@@ -61,11 +68,16 @@ def collect_logits(model, tokenizer, texts: list[str], max_len: int, batch: int 
             encoded = tokenizer(
                 chunk, return_tensors="pt", truncation=True, max_length=max_len, padding=True
             )
+            encoded = {key: value.to(device) for key, value in encoded.items()}
             emotion, vad = model(encoded["input_ids"], encoded["attention_mask"])
-            logits.append(emotion.numpy())
+            logits.append(emotion.cpu().numpy())
             vads.append(
-                torch.stack([torch.tanh(vad[:, 0]), torch.sigmoid(vad[:, 1])], dim=1).numpy()
+                torch.stack([torch.tanh(vad[:, 0]), torch.sigmoid(vad[:, 1])], dim=1)
+                .cpu()
+                .numpy()
             )
+            if log_every and (start // batch) % log_every == 0:
+                print(f"  {min(start + batch, len(texts))}/{len(texts)}", flush=True)
     return np.vstack(logits), np.vstack(vads)
 
 
@@ -86,26 +98,47 @@ def fit_temperature(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=0, help="rows per split (smoke test)")
-    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--log-every", type=int, default=40, help="print progress every N batches")
     args = parser.parse_args()
 
+    import torch
     from app.ml.torch_model import load_checkpoint
 
+    device = args.device
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+
     model, tokenizer, meta = load_checkpoint(TORCH_DIR)
+    model = model.to(device)
     max_len = int(meta.get("max_len", 128))
     labels = list(EMOTIONS)
+    print(f"device={device} batch={args.batch_size}")
 
     print("collecting dev logits…")
     dev = load_rows("dev", args.limit)
     dev_logits, _ = collect_logits(
-        model, tokenizer, [row["text"] for row in dev], max_len, args.batch_size
+        model,
+        tokenizer,
+        [row["text"] for row in dev],
+        max_len,
+        args.batch_size,
+        device,
+        args.log_every,
     )
     y_dev = metrics.to_matrix(dev, labels)
 
     print("collecting test logits…")
     test = load_rows("test", args.limit)
     test_logits, _ = collect_logits(
-        model, tokenizer, [row["text"] for row in test], max_len, args.batch_size
+        model,
+        tokenizer,
+        [row["text"] for row in test],
+        max_len,
+        args.batch_size,
+        device,
+        args.log_every,
     )
     y_test = metrics.to_matrix(test, labels)
 
