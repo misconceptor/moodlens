@@ -12,7 +12,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from app.config import Settings
 from app.mapping.labels import EMOTIONS, NUM_LABELS
 from app.ml.predictor import OnnxPredictor, _load_isotonic
