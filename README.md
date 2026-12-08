@@ -19,7 +19,7 @@ finished product. Being precise about what exists:
 |---|---|
 | FastAPI app, all §6 endpoints, SSE arc stream | **working** |
 | 28-label mapping, 7 archetypes, 12-param face rig, emoji table | **working, validated at boot** |
-| Calibrated abstention ("this text is ambiguous") | **working** |
+| Calibrated abstention ("this text is ambiguous") | **implemented and tested, but never fires with the shipped model** — see REPORT §8a |
 | Crisis guardrail + supportive panel | **working** |
 | SQLite store, session history, 30-day retention job, feedback | **working** |
 | Token-attribution explanations | **working**, integrated gradients on the real model |

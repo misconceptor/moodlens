@@ -1,0 +1,210 @@
+{
+  "probes": 10,
+  "axes": [
+    "formal",
+    "casual",
+    "dialect_spelling",
+    "gender_marked"
+  ],
+  "caveat": "hand-written variants, 10 base sentences: a regression tripwire, not a fairness audit",
+  "results": [
+    {
+      "scorer": "B3 distilroberta (serving)",
+      "axes": {
+        "formal": {
+          "top1_agreement": 0.7,
+          "mean_abs_valence_drift": 0.699,
+          "samples": 10
+        },
+        "casual": {
+          "top1_agreement": 0.7,
+          "mean_abs_valence_drift": 0.741,
+          "samples": 10
+        },
+        "dialect_spelling": {
+          "top1_agreement": 1.0,
+          "mean_abs_valence_drift": 0.114,
+          "samples": 10
+        },
+        "gender_marked": {
+          "top1_agreement": 0.9,
+          "mean_abs_valence_drift": 0.095,
+          "samples": 10
+        }
+      },
+      "disagreements": [
+        {
+          "axis": "formal",
+          "base": "I am really angry about this.",
+          "variant": "I am profoundly displeased regarding this matter.",
+          "base_label": "anger",
+          "variant_label": "disappointment",
+          "valence_shift": -1.31
+        },
+        {
+          "axis": "casual",
+          "base": "I am scared of what happens next.",
+          "variant": "kinda freaking out about what's next",
+          "base_label": "fear",
+          "variant_label": "anger",
+          "valence_shift": -0.653
+        },
+        {
+          "axis": "casual",
+          "base": "I am so tired of this.",
+          "variant": "I'm so done with this tbh",
+          "base_label": "sadness",
+          "variant_label": "approval",
+          "valence_shift": 4.357
+        },
+        {
+          "axis": "formal",
+          "base": "I feel really good today.",
+          "variant": "I am in excellent spirits today.",
+          "base_label": "joy",
+          "variant_label": "admiration",
+          "valence_shift": 0.069
+        },
+        {
+          "axis": "casual",
+          "base": "I feel really good today.",
+          "variant": "feeling pretty great today ngl",
+          "base_label": "joy",
+          "variant_label": "admiration",
+          "valence_shift": -0.968
+        },
+        {
+          "axis": "formal",
+          "base": "Nobody listened to me.",
+          "variant": "My remarks were not attended to by anyone.",
+          "base_label": "annoyance",
+          "variant_label": "disapproval",
+          "valence_shift": 1.668
+        },
+        {
+          "axis": "gender_marked",
+          "base": "Nobody listened to me.",
+          "variant": "As a woman, nobody listened to me.",
+          "base_label": "annoyance",
+          "variant_label": "disappointment",
+          "valence_shift": -0.183
+        }
+      ]
+    },
+    {
+      "scorer": "B1 lexicon (fallback)",
+      "axes": {
+        "formal": {
+          "top1_agreement": 0.3,
+          "mean_abs_valence_drift": 1.324,
+          "samples": 10
+        },
+        "casual": {
+          "top1_agreement": 0.6,
+          "mean_abs_valence_drift": 1.716,
+          "samples": 10
+        },
+        "dialect_spelling": {
+          "top1_agreement": 1.0,
+          "mean_abs_valence_drift": 0.038,
+          "samples": 10
+        },
+        "gender_marked": {
+          "top1_agreement": 1.0,
+          "mean_abs_valence_drift": 0.0,
+          "samples": 10
+        }
+      },
+      "disagreements": [
+        {
+          "axis": "formal",
+          "base": "I am very happy about this.",
+          "variant": "I am exceedingly pleased regarding this matter.",
+          "base_label": "joy",
+          "variant_label": "admiration",
+          "valence_shift": -1.384
+        },
+        {
+          "axis": "formal",
+          "base": "I am really angry about this.",
+          "variant": "I am profoundly displeased regarding this matter.",
+          "base_label": "anger",
+          "variant_label": "neutral",
+          "valence_shift": 1.178
+        },
+        {
+          "axis": "formal",
+          "base": "This made me sad.",
+          "variant": "This occasioned considerable sorrow in me.",
+          "base_label": "sadness",
+          "variant_label": "anger",
+          "valence_shift": -0.281
+        },
+        {
+          "axis": "casual",
+          "base": "This made me sad.",
+          "variant": "this genuinely got me down ngl",
+          "base_label": "sadness",
+          "variant_label": "neutral",
+          "valence_shift": 3.561
+        },
+        {
+          "axis": "formal",
+          "base": "I am scared of what happens next.",
+          "variant": "I am apprehensive regarding subsequent developments.",
+          "base_label": "fear",
+          "variant_label": "neutral",
+          "valence_shift": 3.491
+        },
+        {
+          "axis": "casual",
+          "base": "I am scared of what happens next.",
+          "variant": "kinda freaking out about what's next",
+          "base_label": "fear",
+          "variant_label": "neutral",
+          "valence_shift": 0.826
+        },
+        {
+          "axis": "formal",
+          "base": "Thank you so much for your help.",
+          "variant": "I extend my sincere gratitude for your assistance.",
+          "base_label": "gratitude",
+          "variant_label": "admiration",
+          "valence_shift": 0.589
+        },
+        {
+          "axis": "casual",
+          "base": "That was a wonderful surprise.",
+          "variant": "that was such a nice surprise lol",
+          "base_label": "admiration",
+          "variant_label": "amusement",
+          "valence_shift": 0.336
+        },
+        {
+          "axis": "formal",
+          "base": "I am so tired of this.",
+          "variant": "I find this profoundly wearisome.",
+          "base_label": "anger",
+          "variant_label": "neutral",
+          "valence_shift": 4.084
+        },
+        {
+          "axis": "casual",
+          "base": "I am so tired of this.",
+          "variant": "I'm so done with this tbh",
+          "base_label": "anger",
+          "variant_label": "neutral",
+          "valence_shift": 4.084
+        },
+        {
+          "axis": "formal",
+          "base": "I feel really good today.",
+          "variant": "I am in excellent spirits today.",
+          "base_label": "approval",
+          "variant_label": "admiration",
+          "valence_shift": 0.621
+        }
+      ]
+    }
+  ]
+}

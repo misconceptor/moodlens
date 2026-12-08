@@ -828,3 +828,9 @@ input:focus-visible,
   flex-wrap: wrap;
   margin-top: 0.75rem;
 }
+
+.week-summary {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.92rem;
+  color: var(--text);
+}

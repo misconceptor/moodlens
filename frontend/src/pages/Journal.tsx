@@ -59,6 +59,31 @@ export default function Journal() {
 
   const week = useMemo(() => summariseWeek(items), [items]);
 
+  const weekSummary = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setUTCDate(cutoff.getUTCDate() - 7);
+    const recent = items.filter((item) => new Date(item.ts) >= cutoff);
+    if (recent.length === 0) return null;
+
+    const meanValence =
+      recent.reduce((sum, item) => sum + item.vad.valence, 0) / recent.length;
+    const counts = new Map<string, number>();
+    for (const item of recent) {
+      const label = item.emotions[0]?.label ?? item.state;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const uncertain = recent.filter((item) => item.state === "uncertain").length;
+
+    return {
+      count: recent.length,
+      meanValence,
+      topLabel: top[0],
+      topCount: top[1],
+      uncertain,
+    };
+  }, [items]);
+
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -73,6 +98,27 @@ export default function Journal() {
     <div className="journal">
       <section className="panel">
         <h2>This week</h2>
+
+        {weekSummary ? (
+          <p className="week-summary">
+            <strong>{weekSummary.count}</strong> analyses · mean valence{" "}
+            <strong>{weekSummary.meanValence >= 0 ? "+" : ""}{weekSummary.meanValence.toFixed(2)}</strong>{" "}
+            · most common{" "}
+            <strong>{weekSummary.topLabel}</strong> ({weekSummary.topCount}×)
+            {weekSummary.uncertain > 0 && (
+              <span className="muted-text">
+                {" "}
+                · {weekSummary.uncertain} abstained as ambiguous
+              </span>
+            )}
+          </p>
+        ) : (
+          <p className="muted-text">
+            No analyses in the last seven days, so there is nothing to average. An empty
+            aggregate is not a neutral mood.
+          </p>
+        )}
+
         <ul className="week">
           {week.map((day) => {
             const height = day.valence === null ? 4 : Math.max(4, Math.abs(day.valence) * 100);

@@ -285,3 +285,24 @@ only `model.onnx` serves. Container numbers: **cold start 3 s**, `/health` → `
 `precision: fp32-fallback`, DB writes to the `/data` volume, guardrail intact, and
 `explanation_available: false` because torch is not installed in the image (reported by
 `/model-info`, not hidden).
+
+## W5–W8 outcomes
+
+**D43. The abstention state is decorative with the shipped model, and the report says
+so.** Building the human-study pack could not find a single item under the 0.35
+threshold in a 400-row pool, and probing out-of-domain input showed why: `asdf qwer` →
+`neutral` **0.97**, `..........` → `neutral` 0.99, `hmm` → `neutral` 0.71. B1 is no
+better (`ok` → 0.57). The state is implemented and unit-tested, and the UI branch is
+real — but no real input reaches it. Fixing this by moving the threshold would
+manufacture abstentions without repairing confidence, so the honest responses are
+per-label isotonic calibration (the ECE 0.113 problem) and an explicit out-of-domain
+signal (unknown-token ratio or predictive entropy). Both are future work; the report
+states plainly that the "this text is ambiguous" panel does not currently appear.
+
+**D44. The bias probe inverted the expected result, so it was published as measured.**
+Register (formal/casual) is the fragility axis — B3 keeps its top-1 label on only 70% of
+register rewrites, with mean |Δvalence| 0.70–0.74 — while dialect spelling and a
+gender-marking clause barely move either model. That is the opposite of the usual worry
+and it is reported with n = 10 and a hand-written variant set as loud caveats. Writing
+the probe *before* looking at the output is what made this publishable; a probe tuned
+afterwards would have found whatever was wanted.

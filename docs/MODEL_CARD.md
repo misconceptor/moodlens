@@ -134,8 +134,15 @@ quantisation recipe that passes.
 ## Abstention
 
 If `max(prob) < 0.35`, the response is `state: "uncertain"`, the face goes to a
-neutral tilted-head pose, and the UI says the text is ambiguous instead of
-guessing. Reporting abstention is a feature (§3.6), not a shortfall.
+neutral tilted-head pose, and the UI says the text is ambiguous instead of guessing.
+
+**Measured caveat (REPORT §8a): with the shipped model this state never fires.** On a
+400-row GoEmotions test pool every top probability was ≥ 0.35, and out-of-domain input
+is answered confidently too — `asdf qwer` → `neutral` 0.97, `..........` → `neutral`
+0.99. The logic is implemented and unit-tested, but in practice it is decorative. That
+is the calibration failure (ECE 0.113) rather than a threshold in need of nudging:
+the fixes are per-label isotonic calibration and an explicit out-of-domain signal,
+not moving the cutoff.
 
 ## Fairness and bias
 
