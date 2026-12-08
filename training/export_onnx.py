@@ -35,7 +35,10 @@ from app.mapping.labels import EMOTIONS  # noqa: E402
 ARTIFACT_DIR = REPO_ROOT / "training" / "artifacts"
 TORCH_DIR = ARTIFACT_DIR / "torch"
 DATA_DIR = REPO_ROOT / "training" / "data"
-OPSET = 17
+#: torch's dynamo exporter has no op implementations for opset 17 and silently
+#: converts to 18 (the first Colab run did exactly that, with a warning). Asking for
+#: 18 up front removes the conversion step from the export path.
+OPSET = 18
 TOKENIZER_FILES = (
     "tokenizer.json",
     "tokenizer_config.json",
