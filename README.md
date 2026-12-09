@@ -45,28 +45,63 @@ string. Delete the artifacts and the same build degrades to B1 with
 calibration → abstention/OOD → emoji → face → UI, with the real numbers and the
 places it breaks. Start there if you want to understand the project rather than run it.
 
-## Quickstart
+## Quickstart — from a clean clone
+
+Requirements: Python ≥ 3.11 and `make`; Node 20 for the UI; Docker only for the one-container path.
 
 ```bash
-make install      # venv + runtime & dev dependencies
-make run          # http://localhost:8000/docs
-make test         # 219 backend + eval tests, 10 frontend tests (make test-web)
+git clone https://github.com/misconceptor/moodlens.git && cd moodlens
+make install                              # .venv + dev dependencies
+.venv/bin/pip install -e ".[serve-onnx]"  # adds onnxruntime + transformers (the real model)
+make data                                 # optional: 7 MB GoEmotions, needed only for training/eval
 ```
 
-The whole app in one container — **one port, all four pages**:
+**Two processes, two ports** — the API never serves the UI outside Docker:
 
 ```bash
-docker compose -f docker/docker-compose.yml up --build
-# UI + API on http://localhost:8000  (the SPA is compiled by a Node stage and served
-# by FastAPI from "/", so there is no nginx and no second container)
+make run                                  # API → http://localhost:8000/docs
+cd frontend && npm ci && npm run dev       # UI  → http://localhost:5173  (proxies /api)
 ```
 
-Without `make`:
+Without `make` it is the same thing:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev,serve-onnx]"
 .venv/bin/python -m uvicorn app.main:app --app-dir backend --port 8000
 ```
+
+**No artifacts? The app still runs** — on the B1 lexicon, and it says so in `/health`
+(`degraded: true`, `fallback_reason: artifacts-missing`) and in every response
+(`model_version: vader-baseline-b1`). The trained model is 640 MB and is not in git. Pick one:
+
+```bash
+# (a) restore from a Colab run: unpack so that training/artifacts/model.onnx exists
+unzip -q moodlens-artifacts.zip -d /tmp/newart && cp -r /tmp/newart/training/artifacts/* training/artifacts/
+make ood        # the OOD LM is not in the artifact zip; without it /health shows ood.available=false
+make verify     # ONNX↔torch parity + latency for whatever sits in training/artifacts
+
+# (b) train from scratch: GPU only — see colab/README.md
+make bundle     # -> dist/moodlens-code.zip + colab/moodlens_train.ipynb
+
+# (c) two-minute toy model, to prove the training chain works (writes to /tmp, never to artifacts)
+make smoke
+```
+
+After (a) or (b): restart the API, and `/health` flips to `status: ok`, `predictor.kind: onnx`,
+`calibration: isotonic`.
+
+**All four pages on one port** — the SPA is compiled by a Node stage and served by FastAPI from
+`/`, so there is no nginx and no second container:
+
+```bash
+make docker-up     # UI + API on http://localhost:8000   (builds even without artifacts)
+make docker-down
+```
+
+**Tests** — `make test` (219 backend + eval), `make test-web` (10, needs `npm ci`).
+
+Health, then one analysis. This is the **first run without artifacts** — the B1 fallback answers,
+which is why `degraded` is true and the version is the lexicon's, not the transformer's:
 
 ```bash
 curl -s localhost:8000/api/v1/health
