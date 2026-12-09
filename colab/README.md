@@ -27,8 +27,10 @@ Regenerate both with `make bundle`.
 3. Run cell 1: it must print a GPU line and `cuda True`. If not, stop here.
 4. Run cell 2 (installs pinned deps, ~40 s).
 5. Run cell 3 and choose `dist/moodlens-code.zip` when it prompts.
-6. Run cells 4 → 8. Cell 6 is the training run; the log prints `ex/s` and an ETA
-   every 50 steps. On a T4 expect roughly 10–15 min for 3 epochs.
+6. Run cells 4 → 8. Cell 6 is the training run — it now carries the retrain flags
+   (`--epochs 5 --dynamic-padding --amp`); the log prints `ex/s` and an ETA every
+   50 steps. On a T4 expect roughly 20–35 min for 5 epochs. Drop `--amp` only if the
+   runtime turns out to be CPU-only.
 7. Run cell 9: it prints the artifact listing, `parity.json`, `card.json`, then
    downloads `moodlens-artifacts.zip` (~50–90 MB for distilroberta int8; ~330 MB if
    the fp32 fallback shipped).

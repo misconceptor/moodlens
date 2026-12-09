@@ -38,7 +38,8 @@ bundle: ## build dist/moodlens-code.zip + the Colab notebook
 	zip -qr dist/moodlens-code.zip . \
 		-x '.venv/*' 'node_modules/*' 'frontend/node_modules/*' 'frontend/dist/*' \
 		   'training/data/*' 'training/artifacts/*' '.git/*' '*.db' \
-		   '*/__pycache__/*' '.pytest_cache/*' '.ruff_cache/*' 'dist/*'
+		   'study/*' 'dist/*' \
+		   '*/__pycache__/*' '.pytest_cache/*' '.ruff_cache/*'
 	@du -h dist/moodlens-code.zip
 
 baseline: data ## fit B2 (tf-idf + logreg), tune thresholds on dev

@@ -36,7 +36,11 @@ CELLS = [
 
 Runtime → **Change runtime type → T4 GPU**, then run every cell top to bottom.
 
-~15 minutes total. What this produces: `training/artifacts/` containing the float
+This is also the **retrain** path: the only thing that changes between "train once" and
+"retrain after the study" is the flag line in cell 6.
+
+~20–35 minutes with the flags in cell 6 (5 epochs, dynamic padding, fp16). What this
+produces: `training/artifacts/` containing the float
 checkpoint, the ONNX graph (int8, or fp32 with `shipped_precision: fp32-fallback`),
 calibration, thresholds and a run report with versions + git SHA. Download the zip
 at the end and hand it back — every number in the report is recomputed locally from
@@ -85,9 +89,12 @@ name = next(iter(uploaded))
 """
     ),
     code(
-        """# 6. Train. 3 epochs on the full split; the log prints ex/s and an ETA every 50 steps.
-#    If the ETA looks wrong (>20 min/epoch), the first log line will say device=cpu.
-!python training/train.py --device cuda
+        """# 6. Train. 5 epochs — dev macro-F1 was still climbing when the 3-epoch run stopped
+#    (0.376 -> 0.392 -> 0.404), so the last epoch was the cheapest accuracy in the project.
+#    --dynamic-padding pads per batch instead of to 128 (measured 1.86x throughput);
+#    --amp is fp16 autocast, CUDA only. Together: ~20-35 min on a T4.
+#    The log prints ex/s and an ETA every 50 steps; if the first line says device=cpu, stop.
+!python training/train.py --device cuda --epochs 5 --dynamic-padding --amp
 """
     ),
     code(
@@ -123,8 +130,10 @@ files.download('/content/moodlens-artifacts.zip')
 | symptom | fix |
 |---|---|
 | `NO GPU` in cell 1 | Runtime → Change runtime type → T4 GPU, then Runtime → Restart |
-| CUDA out of memory | rerun cell 6 as `!python training/train.py --device cuda --batch-size 8` |
-| `ex/s` far below 100 | you are on CPU; the first log line shows `device=cuda` or `device=cpu` |
+| CUDA out of memory | keep the flags and add `--batch-size 8` to cell 6 — batch size does not change the maths |
+| `ex/s` far below 200 | you are on CPU, or `--dynamic-padding --amp` got dropped from cell 6; the first log line shows `device=cuda` or `device=cpu` |
+| `amp` errors out | it is CUDA-only; on a CPU runtime remove `--amp` and accept the slower run |
+| `isotonic.json` missing from the cell 9 listing | cell 7 did not finish; rerun it — without it the app silently falls back to temperature (ECE 0.113 instead of 0.006) |
 | parity over tolerance | keep going — the exporter ships fp32 and records `shipped_precision`; report it, do not hide it |
 | session died mid-run | artifacts are rewritten every epoch, but they die with the runtime — rerun from cell 5 |
 
