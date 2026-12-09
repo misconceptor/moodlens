@@ -1,8 +1,13 @@
 # Google Form route for the §11 study
 
-The CSV-sheet route (`make study`) and this one collect identical data. Use Forms if you
-would rather send one link than ten files, or if your raters do not have a spreadsheet app.
-`eval/google_form_import.py` converts the export into the same per-rater sheets, so the
+**Consider `make html-form` first.** It builds `study/form.html`: one self-contained file
+with all 30 faces embedded, text + Yes/No per item, and a download button that produces
+exactly the CSV the analysis reads. No Google account, no upload step, nothing sent to
+Google. This document is for when you specifically need a *hosted link* — e.g. raters on
+phones who cannot receive a file.
+
+The CSV-sheet route (`make study`) and both form routes collect identical data.
+`eval/google_form_import.py` converts the Forms export into the same per-rater sheets, so the
 analysis is unchanged.
 
 **Trade-off, stated up front.** Forms is easier for the rater and harder for you: you attach

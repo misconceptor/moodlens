@@ -65,16 +65,23 @@ analysis cannot be tuned to flatter the result only holds if the code predates t
 (D48). What it *cannot* be is run — there are no responses yet, and it prints "nothing
 to analyse yet" rather than a zero.
 
-## Two collection routes
+## Three collection routes
 
-Both produce identical sheets, and the analysis cannot tell them apart:
+All produce sheets the analysis reads unchanged:
 
 | route | best when | see |
 |---|---|---|
-| CSV sheets (`make study`) | you can hand each person a file and they have a spreadsheet app | this document, §Procedure |
-| **Google Form** | one link is easier, or raters are on phones | `eval/reports/human_study_form.md` |
+| **`study/form.html`** (`make html-form`) | default choice: one offline file, text + face + Yes/No per item, rater downloads a CSV | this section |
+| CSV sheets (`make study`) | you want to hand each person their own file | this document, §Procedure |
+| Google Form | you need a hosted link (raters on phones, no file transfer) | `eval/reports/human_study_form.md` |
 
-The form route needs `Python eval/google_form_import.py` to widen/narrow the export; that
+The offline form is one **501 kB self-contained file** with all 30 faces embedded as data
+URIs — no hosting, no links that rot, nothing sent anywhere. Send it, the rater opens it,
+types their code, answers Yes/No per item (progress and answers survive a closed tab via
+localStorage), presses *Download my answers*, and sends back `rater_<code>.csv` or
+`annotator.csv`. Put those in `study/` and run `make study-check`.
+
+The Google Form route needs `eval/google_form_import.py` to convert the wide export; that
 converter is tested separately (20 tests) and accepts `да/нет` as well as `yes/no`.
 
 Run it in three steps:

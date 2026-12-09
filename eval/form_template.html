@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoodLens — face study</title>
+<style>
+  :root { --bg:#12141a; --panel:#1b1f29; --line:#2b3140; --text:#e8eaf0; --muted:#9aa3b5;
+          --accent:#8ab4f8; --warn:#f2c46d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:1.25rem 1rem .5rem; max-width:52rem; margin:0 auto; }
+  h1 { font-size:1.35rem; margin:0 0 .5rem; }
+  p { margin:.35rem 0; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  main { max-width:52rem; margin:0 auto; padding:0 1rem 7rem; }
+  fieldset { background:var(--panel); border:1px solid var(--line); border-radius:12px;
+             padding:.9rem 1rem; margin:0 0 .9rem; }
+  legend { font-size:.8rem; color:var(--muted); padding:0 .4rem; }
+  .item { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  .item img { width:120px; height:132px; border-radius:10px; background:#0d0f14; }
+  .item .body { flex:1 1 16rem; min-width:14rem; }
+  .quote { font-size:1.02rem; margin:0 0 .6rem; }
+  .choices { display:flex; gap:.5rem; }
+  .choices label { display:flex; align-items:center; gap:.4rem; border:1px solid var(--line);
+                   border-radius:999px; padding:.35rem .85rem; cursor:pointer; }
+  .choices input { accent-color:var(--accent); }
+  .choices label:hover { border-color:var(--accent); }
+  fieldset.answered { border-color:#3b4a63; }
+  input[type=text] { width:100%; margin-top:.55rem; background:#0d0f14; color:var(--text);
+                     border:1px solid var(--line); border-radius:8px; padding:.4rem .6rem;
+                     font:inherit; font-size:.9rem; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#0f1218ee;
+         border-top:1px solid var(--line); padding:.7rem 1rem; display:flex; gap:1rem;
+         align-items:center; justify-content:center; flex-wrap:wrap; }
+  .bar .progress { color:var(--muted); font-size:.9rem; }
+  button { font:inherit; border-radius:999px; border:1px solid var(--accent);
+           background:var(--accent); color:#10131a; padding:.5rem 1.1rem; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  #code { max-width:22rem; }
+  .warn { color:var(--warn); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MoodLens — the 15-minute face study</h1>
+  <p>For each item: read the sentence, look at the face next to it, and answer
+     <strong>Yes</strong> if the face fits what the sentence expresses, <strong>No</strong> if
+     it does not or you cannot tell.</p>
+  <p class="muted">Answer on first impression (~5 seconds each). There is no answer key and
+     you are not being tested. Your answers stay in this file until you press download —
+     nothing is sent anywhere.</p>
+  <p><label for="code"><strong>Your code</strong></label> — the one you were given
+     (e.g. <code>rater-3</code>, or <code>annotator</code>).
+     <input type="text" id="code" placeholder="rater-1" autocomplete="off"></p>
+</header>
+<main id="items">__ITEMS__</main>
+<div class="bar">
+  <span class="progress" id="progress">0 of __COUNT__ answered</span>
+  <button id="download" disabled>Download my answers (CSV)</button>
+  <span class="warn" id="hint"></span>
+</div>
+<script>
+const ITEMS = __DATA__;
+const KEY = "moodlens-study-v1";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+function refresh() {
+  let answered = 0;
+  for (const item of ITEMS) {
+    const value = (state.answers || {})[item.id];
+    if (value === "y" || value === "n") answered += 1;
+    const card = document.getElementById("card-" + item.id);
+    if (card) card.classList.toggle("answered", value === "y" || value === "n");
+  }
+  document.getElementById("progress").textContent =
+    answered + " of " + ITEMS.length + " answered";
+  const code = document.getElementById("code").value.trim();
+  document.getElementById("download").disabled = !code;
+  document.getElementById("hint").textContent =
+    !code
+      ? "enter your code first"
+      : answered < ITEMS.length
+        ? (ITEMS.length - answered) + " still blank — blanks import as skips"
+        : "";
+}
+
+for (const item of ITEMS) {
+  const card = document.getElementById("card-" + item.id);
+  const saved = (state.answers || {})[item.id];
+  for (const input of card.querySelectorAll("input[type=radio]")) {
+    if (saved === input.value) input.checked = true;
+    input.addEventListener("change", () => {
+      state.answers = state.answers || {};
+      state.answers[item.id] = input.value;
+      save();
+      refresh();
+    });
+  }
+  const note = card.querySelector("input.note");
+  note.value = (state.notes || {})[item.id] || "";
+  note.addEventListener("input", () => {
+    state.notes = state.notes || {};
+    state.notes[item.id] = note.value;
+    save();
+  });
+}
+
+const codeInput = document.getElementById("code");
+codeInput.value = state.code || "";
+codeInput.addEventListener("input", () => {
+  state.code = codeInput.value;
+  save();
+  refresh();
+});
+refresh();
+
+function csvCell(value) {
+  const text = String(value == null ? "" : value);
+  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+document.getElementById("download").addEventListener("click", () => {
+  const code = document.getElementById("code").value.trim();
+  const annotator = /annotator/i.test(code);
+  const column = annotator ? "annotator_yes_no" : "rater_yes_no";
+  const lines = [["item_id", "text", column, "notes"].join(",")];
+  for (const item of ITEMS) {
+    const answer = (state.answers || {})[item.id] || "";
+    const note = (state.notes || {})[item.id] || "";
+    lines.push([item.id, csvCell(item.text), answer, csvCell(note)].join(","));
+  }
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  const safe = code.replace(/[^a-z0-9_-]+/gi, "_");
+  link.href = URL.createObjectURL(blob);
+  link.download = (annotator ? "annotator" : "rater_" + safe) + ".csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+</script>
+</body>
+</html>

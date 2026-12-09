@@ -69,6 +69,9 @@ faces: ## face-only screenshots for the 30 study items (needs UI :5173 + API :80
 form-questions: ## the 30 Google Form question titles (see eval/reports/human_study_form.md)
 	$(PY) eval/google_form_import.py --emit-questions study/form_questions.txt
 
+html-form: ## build study/form.html — one offline file, text + face + Yes/No per item
+	$(PY) eval/make_html_form.py --write
+
 form-import: ## convert a Google Forms CSV export: make form-import FORM=~/Downloads/form.csv
 	$(PY) eval/google_form_import.py --input "$(FORM)" --out study/form --annotator-code annotator
 

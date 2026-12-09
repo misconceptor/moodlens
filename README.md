@@ -44,7 +44,7 @@ string. Delete the artifacts and the same build degrades to B1 with
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 194 tests
+make test         # 200 tests
 ```
 
 The whole app in one container — **one port, all four pages**:
