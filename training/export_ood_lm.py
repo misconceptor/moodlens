@@ -6,9 +6,14 @@ would report a false-alarm rate it does not have.
 
 The artifact is deliberately small: contexts seen fewer than ``MIN_CONTEXT`` times are
 dropped (they carry no reliable continuation distribution) and only the ``TOP_K``
-continuations per context are kept. That is a compression choice, not a modelling one —
-the probe in ``eval/ood_lm_probe.py`` uses the unpruned tables and gets the same
-separation, which is why the pruned version is safe to ship.
+continuations per context are kept. That compression changes the scores, so both the
+threshold and the evaluation are computed **through the pruned tables**, by instantiating
+the same ``OutOfDomainDetector`` class the API serves with.
+
+That last sentence is a bug fix, not a style note. The first version calibrated the
+threshold on the *unpruned* model and shipped the pruned one, so the stated 2% false-alarm
+rate was really 9%: pruning raises scores, and a threshold set on the other model does not
+follow. Nothing but measuring the shipped path could have caught it.
 """
 
 from __future__ import annotations
@@ -23,6 +28,9 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "backend"))
+
+from app.ml.ood import OutOfDomainDetector  # noqa: E402
 
 from eval.ood_embedding_probe import build_families  # noqa: E402
 from eval.ood_lm_probe import ALPHA, ORDER, UNSEEN_CHAR_PROB, CharNGramLM  # noqa: E402
@@ -77,8 +85,30 @@ def main() -> int:
         f"| continuations kept {kept}"
     )
 
+    # Score with the tables that will actually ship. Everything below — threshold, false
+    # alarm rate, family AUROCs — is measured on this object, not on `lm`.
+    payload: dict[str, object] = {
+        "order": ORDER,
+        "alpha": ALPHA,
+        "unseen_prob": UNSEEN_CHAR_PROB,
+        "vocabulary": "".join(sorted(lm.vocabulary)),
+        "counts": counts,
+        "totals": totals,
+        "trained_on": {"split": "train", "rows": len(train)},
+        "pruning": {"min_context": MIN_CONTEXT, "top_k": TOP_K},
+    }
+    scorer = OutOfDomainDetector(
+        order=ORDER,
+        alpha=ALPHA,
+        unseen_prob=UNSEEN_CHAR_PROB,
+        vocabulary=set(payload["vocabulary"]),
+        counts=counts,
+        totals=totals,
+        threshold=0.0,
+    )
+
     heldout = dev[:1200]
-    held_nll = np.array([lm.score(text) for text in heldout])
+    held_nll = np.array([scorer.score(text) for text in heldout])
     threshold = float(np.quantile(held_nll, 1 - FPR))
     fpr = float((held_nll > threshold).mean())
 
@@ -88,7 +118,7 @@ def main() -> int:
     families = build_families(random.Random(11), reference_words)
     rows = []
     for name, items in families.items():
-        family_nll = np.array([lm.score(text) for text in items])
+        family_nll = np.array([scorer.score(text) for text in items])
         auc = float(
             roc_auc_score(
                 [0] * len(held_nll) + [1] * len(family_nll),
@@ -99,20 +129,14 @@ def main() -> int:
         rows.append({"family": name, "auroc": round(auc, 4), "tpr": round(tpr, 4)})
         print(f"{name:12s} AUROC {auc:.3f} | caught {tpr:.1%}")
 
-    payload = {
-        "order": ORDER,
-        "alpha": ALPHA,
-        "unseen_prob": UNSEEN_CHAR_PROB,
-        "vocabulary": "".join(sorted(lm.vocabulary)),
-        "counts": counts,
-        "totals": totals,
-        "threshold": threshold,
-        "fpr": fpr,
-        "trained_on": {"split": "train", "rows": len(train)},
-        "threshold_on": {"split": "dev", "rows": len(heldout)},
-        "evaluation": rows,
-        "pruning": {"min_context": MIN_CONTEXT, "top_k": TOP_K},
-    }
+    payload.update(
+        {
+            "threshold": threshold,
+            "fpr": fpr,
+            "threshold_on": {"split": "dev", "rows": len(heldout)},
+            "evaluation": rows,
+        }
+    )
     size_mb = len(json.dumps(payload)) / 1e6
     print(f"artifact ~{size_mb:.1f} MB | threshold {threshold:.3f} | dev FPR {fpr:.3f}")
 

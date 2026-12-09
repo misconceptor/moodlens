@@ -146,6 +146,58 @@ def test_templates_hide_the_answer_key(tmp_path: Path) -> None:
     assert header == "item_id,text,annotator_yes_no,notes"
 
 
+def test_check_flags_incomplete_and_broken_sheets(tmp_path: Path) -> None:
+    pack = write_pack(
+        tmp_path / "pack.csv",
+        [("1", "joy", 0.9, "confident"), ("2", "anger", 0.2, "uncertain")],
+    )
+    complete = write_answers(tmp_path / "rater01.csv", {"1": "y", "2": "n"})
+    partial = write_answers(tmp_path / "rater02.csv", {"1": "y"})
+    typo = write_answers(tmp_path / "rater03.csv", {"1": "maybe", "2": "n"})
+    stranger = write_answers(tmp_path / "rater04.csv", {"1": "y", "2": "n", "99": "y"})
+    empty = write_answers(tmp_path / "rater05.csv", {})
+
+    report = hsa.check_sheets(
+        pack, [complete, partial, typo, stranger, empty]
+    )
+    by_sheet = {entry["sheet"]: entry for entry in report}
+
+    assert by_sheet["rater01.csv"]["ok"] is True
+    assert by_sheet["rater02.csv"]["ok"] is False
+    assert by_sheet["rater02.csv"]["missing"] == ["2"]
+    assert "not yes/no" in str(by_sheet["rater03.csv"]["error"])
+    assert by_sheet["rater04.csv"]["unknown"] == ["99"]
+    assert by_sheet["rater05.csv"]["answered"] == 0
+
+
+def test_check_output_names_only_the_complete_sheets(tmp_path: Path) -> None:
+    pack = write_pack(
+        tmp_path / "pack.csv",
+        [("1", "joy", 0.9, "confident"), ("2", "anger", 0.2, "uncertain")],
+    )
+    good = write_answers(tmp_path / "rater01.csv", {"1": "y", "2": "n"})
+    short = write_answers(tmp_path / "rater02.csv", {"1": "y"})
+
+    text = hsa.render_check(hsa.check_sheets(pack, [good, short]), pack_path=pack)
+    assert "rater01.csv — complete (2/2)" in text
+    assert "rater02.csv** — 1/2 answered (1 unanswered)" in text
+    assert "--rater" in text and "rater01.csv" in text.split("```bash")[1]
+    assert "rater02.csv" not in text.split("```bash")[1]
+
+
+def test_check_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    pack = write_pack(tmp_path / "pack.csv", [("1", "joy", 0.9, "confident")])
+    folder = tmp_path / "study"
+    folder.mkdir()
+    write_answers(folder / "rater01.csv", {"1": "y"})
+    assert hsa.main(["--pack", str(pack), "--check", "--dir", str(folder)]) == 0
+    assert "complete" in capsys.readouterr().out
+
+    write_answers(folder / "rater02.csv", {})
+    capsys.readouterr()
+    assert hsa.main(["--pack", str(pack), "--check", "--dir", str(folder)]) == 1
+
+
 def test_no_answers_means_no_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     pack = write_pack(tmp_path / "pack.csv", [("1", "joy", 0.9, "confident")])
     assert hsa.main(["--pack", str(pack)]) == 2

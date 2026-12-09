@@ -57,6 +57,11 @@ ood: ## fit + export the OOD character n-gram LM, threshold calibrated on dev
 
 study: ## blank human-study sheets (10 raters + second annotator), answer key stripped
 	$(PY) eval/human_study_analysis.py --make-templates study/ --raters 10
+	@cp eval/reports/human_study_handout.md study/handout.md && echo "handout copied to study/handout.md"
+	@echo "next: hand the sheets out, then run 'make study-check'"
+
+study-check: ## validate returned sheets and print the analysis command
+	$(PY) eval/human_study_analysis.py --check --dir study/
 
 verify: ## parity + latency for whatever sits in training/artifacts
 	$(PY) eval/verify_artifacts.py --threads 4 --report eval/reports/artifact_check.json

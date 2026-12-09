@@ -8,6 +8,7 @@ app's behaviour when the artifact is missing or disabled.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -83,10 +84,11 @@ def test_analysis_carries_the_flag_but_keeps_the_prediction(artifacts_dir: Path)
 def test_a_digit_free_ordinary_sentence_is_clean() -> None:
     """The property the banner's credibility rests on.
 
-    Note the qualifier: *digit-free*. "The meeting is at 3pm in room 204." does flag
-    (measured 3.25 against a 2.72 threshold), because GoEmotions contains almost no
-    digits — REPORT §8d documents that false-alarm class instead of retuning the model
-    after seeing it. This test pins the part that must keep working.
+    Note the qualifier: *digit-free*. Digits are the most expensive characters for this
+    model ("The meeting is at 3pm in room 204." scores 3.25, just under the 3.358
+    threshold, because GoEmotions contains almost no digits), so a longer digit-heavy
+    sentence is the first thing that would flag spuriously — REPORT §8d names that as the
+    signal's known edge. This test pins the part that must keep working.
     """
     detector = OutOfDomainDetector.load(SHIPPED)
     for text in (
@@ -96,6 +98,37 @@ def test_a_digit_free_ordinary_sentence_is_clean() -> None:
         "Yeah that was inexcusable",
     ):
         assert detector.check(text).flagged is False, text
+
+
+@requires_artifact
+def test_the_stored_threshold_matches_its_stated_false_alarm_rate() -> None:
+    """Regression test for a real bug: calibrating on one model, serving another.
+
+    The first shipped artifact computed its threshold on the *unpruned* language model and
+    served the pruned one. Pruning raises scores, so the stored threshold produced a 9%
+    false-alarm rate against a documented 2%. Nothing in the response shape or the unit
+    tests could see it; only re-measuring the shipped path could.
+
+    This asserts the invariant directly: the threshold in the artifact, applied to the
+    same dev rows the exporter used, yields the false-alarm rate the artifact claims.
+    """
+    dev_path = REPO_ROOT / "training" / "data" / "dev.jsonl"
+    if not dev_path.is_file():
+        pytest.skip("dev split not downloaded")
+    payload = json.loads(SHIPPED.read_text(encoding="utf-8"))
+    detector = OutOfDomainDetector.load(SHIPPED)
+
+    rows = [
+        json.loads(line)["text"]
+        for line in dev_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ][: int(payload["threshold_on"]["rows"])]
+    actual = sum(1 for text in rows if detector.score(text) > detector.threshold) / len(rows)
+
+    assert abs(actual - float(payload["fpr"])) <= 0.01, (
+        f"threshold {detector.threshold:.3f} yields {actual:.1%} false alarms, "
+        f"artifact claims {float(payload['fpr']):.1%}"
+    )
 
 
 def test_without_a_detector_there_is_no_flag(artifacts_dir: Path) -> None:

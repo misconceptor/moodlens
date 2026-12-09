@@ -406,6 +406,83 @@ def render_markdown(summary: dict[str, object], *, raters_note: str = "") -> str
     return "\n".join(lines)
 
 
+def check_sheets(pack_path: Path, paths: list[Path]) -> list[dict[str, object]]:
+    """Validate returned sheets before the analysis runs.
+
+    Collecting ten CSVs by hand is where a study quietly loses power: one rater answers
+    27 of 30 items, another types "maybe", a third returns the wrong file entirely. This
+    reports completion per sheet and refuses to guess — a typo is an error here too, not a
+    silent opinion.
+    """
+    pack = load_pack(pack_path)
+    expected = {item.item_id for item in pack}
+    report: list[dict[str, object]] = []
+    for path in paths:
+        entry: dict[str, object] = {"sheet": path.name, "path": str(path)}
+        try:
+            answers = load_ratings(path)
+        except ValueError as exc:
+            entry.update({"ok": False, "error": str(exc), "answered": 0})
+            report.append(entry)
+            continue
+        missing = sorted(expected - set(answers))
+        unknown = sorted(set(answers) - expected)
+        entry.update(
+            {
+                "ok": not missing and not unknown and bool(answers),
+                "answered": len(answers),
+                "expected": len(expected),
+                "missing": missing,
+                "unknown": unknown,
+            }
+        )
+        report.append(entry)
+    return report
+
+
+def render_check(report: list[dict[str, object]], *, pack_path: Path) -> str:
+    """Human-readable completion report plus the exact command to run next."""
+    lines = ["# Sheet check", ""]
+    complete: list[str] = []
+    for entry in report:
+        name = entry["sheet"]
+        if entry.get("error"):
+            lines.append(f"- **{name}** — unreadable: {entry['error']}")
+        elif not entry.get("answered"):
+            lines.append(f"- **{name}** — empty (0 answered)")
+        elif entry["ok"]:
+            lines.append(f"- {name} — complete ({entry['answered']}/{entry['expected']})")
+            complete.append(str(entry["path"]))
+        else:
+            detail = []
+            if entry.get("missing"):
+                detail.append(f"{len(entry['missing'])} unanswered")
+            if entry.get("unknown"):
+                detail.append(f"{len(entry['unknown'])} unknown item ids")
+            lines.append(
+                f"- **{name}** — {entry['answered']}/{entry['expected']} answered "
+                f"({', '.join(detail)})"
+            )
+    lines.append("")
+    if complete:
+        lines.append("Run the analysis with the complete sheets:")
+        lines.append("")
+        lines.append("```bash")
+        lines.append(
+            "python eval/human_study_analysis.py "
+            + " ".join(f"--rater {path}" for path in complete)
+            + " --second-annotator study/annotator.csv --write"
+        )
+        lines.append("```")
+        lines.append("")
+        lines.append(
+            f"Pack used: `{pack_path}`. A sheet that is incomplete is left out rather than "
+            "silently padded."
+        )
+    else:
+        lines.append("No complete sheet yet — nothing to analyse.")
+    return "\n".join(lines) + "\n"
+
 def make_templates(pack_path: Path, out_dir: Path, raters: int) -> list[Path]:
     """Write one blank sheet per rater plus the second annotator's sheet.
 
@@ -444,6 +521,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rater", type=Path, action="append", default=[], help="repeat per rater")
     parser.add_argument("--second-annotator", type=Path, default=None)
     parser.add_argument("--make-templates", type=Path, default=None, metavar="DIR")
+    parser.add_argument("--check", action="store_true", help="validate returned sheets only")
+    parser.add_argument("--dir", type=Path, default=None, help="folder of returned sheets")
     parser.add_argument("--raters", type=int, default=PROTOCOL_RATERS)
     parser.add_argument("--write", action="store_true", help=DEFAULT_REPORT.name)
     parser.add_argument("--json", type=Path, default=None)
@@ -453,6 +532,25 @@ def main(argv: list[str] | None = None) -> int:
         written = make_templates(args.pack, args.make_templates, args.raters)
         print(f"wrote {len(written)} sheets into {args.make_templates}")
         return 0
+
+    if args.check:
+        paths = list(args.rater)
+        if args.dir is not None:
+            paths += sorted(
+                path
+                for path in args.dir.glob("rater*.csv")
+                if path.is_file()
+            )
+            annotator = args.dir / "annotator.csv"
+            if annotator.is_file():
+                paths.append(annotator)
+        if not paths:
+            print(f"No sheets found. Expected rater01.csv ... in {args.dir or 'a --dir folder'}.")
+            return 2
+        report = check_sheets(args.pack, paths)
+        text = render_check(report, pack_path=args.pack)
+        print(text)
+        return 0 if all(entry.get("ok") for entry in report) else 1
 
     if not args.rater:
         print(

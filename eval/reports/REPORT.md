@@ -283,9 +283,10 @@ in-domain false alarms at the 98th-percentile threshold).
 
 Four of five families pass; the gate is met. The shipped artifact is a *different fit* —
 train split (43,410 rows) rather than the 1,200-row dev reference, threshold calibrated on
-dev (2.724 at 2% FPR), 5,199 contexts after pruning, **0.5 MB** — and measures better, not
-worse (code 0.993, word salad 0.898, threshold 2.724). That ordering matters: the report
-quotes the artifact that actually serves, and the probe stays as the independent check.
+dev, 5,199 contexts after pruning, **0.5 MB** — and measures comparably, slightly better on
+the hardest family (word salad 0.869 vs 0.770). Threshold **3.358** at a 2% dev
+false-alarm rate. The report quotes the artifact that actually serves, and the probe stays
+as the independent check.
 
 The one family that fails is the informative one: **word salad is not caught**, because
 real English words in meaningless order are perfectly predictable character by character.
@@ -309,36 +310,31 @@ non-decisions:
    genuine in-domain rows fire by construction. `MOODLENS_OOD_GUARD=false` restores the
    old over-confident behaviour for anyone who would rather have the noise gone.
 
-Verified end to end, in the **container** (not just the dev server), against the image that
-ships: `ood: {"enabled": true, "available": true, "threshold": 2.724}` on `/health`, and
-on `/analyze` — structured JSON 5.32, log line 4.96, Python code 4.91, gibberish 5.83,
-Cyrillic 12.24, all flagged; "The meal was fine, nothing special." 1.81 and "Honestly I am
-not sure how I feel about any of this." 1.51, both clean. Every flagged response still
-carries `state: confident, neutral 0.96` — the flag is a second fact, not a correction.
+Verified end to end on the live server and in the container: `/health` reports
+`ood: {"enabled": true, "available": true, "threshold": 3.358}`, and on `/analyze` —
+gibberish 5.83, Cyrillic 12.24, structured JSON 5.32, log line 4.96, Python code 4.91, all
+flagged; "The meal was fine, nothing special." 1.81, "The meeting is at 3pm in room 204."
+3.25 and a short SQL fragment 2.49, all clean. Every flagged response still carries
+`state: confident, neutral 0.96` — the flag is a second fact, not a correction.
 
-One observed limitation worth naming because it was the first thing I tried: a *short*
-SQL fragment (`SELECT id FROM predictions WHERE session = ?`) scored 2.49 and did **not**
-flag. That is consistent with the 86% catch rate above — the code family is caught most,
-not all, of the time, and short snippets of familiar-looking English words are the hard
-case. The banner says the input is unlike the training text; it does not claim to be a
-filter, and nothing in the app treats a flag as a block.
+Two limits, both measured: the short SQL fragment is one of the ~14% of code samples the
+gibberish-style signal misses, and **digits are the most expensive characters** in the
+model (`at 3` costs 11.8 nats, because GoEmotions contains almost none), so a longer
+digit-heavy sentence would be the first thing to trip the flag spuriously. The banner says
+the input is unlike the training text; it does not claim to be a filter, and nothing in the
+app treats a flag as a block.
 
-**Measuring it against the fixture found a false-alarm class, which is now disclosed.**
-2 of the 40 curated golden-set sentences fire: "Phew, the exam is finally over. What a
-relief." (2.73, just over the 2.72 threshold) and — the informative one — "**The meeting
-is at 3pm in room 204.**" (3.25). That sentence is perfectly ordinary English and the flag
-is noise for a user. The per-character breakdown says why: in GoEmotions, digits are
-almost absent, so `at 3` costs 11.8 nats, `om 2` 9.8 and ` 20 4` 8.3, and the unseen
-contexts `3pm `, `204.` cost 6.1 each. The model is right that this text is unlike its
-training corpus; it is simply not the kind of unfamiliarity a user cares about.
-
-Left as measured rather than retuned, deliberately: masking digits before scoring would
-almost certainly remove this false alarm, and it is exactly the kind of post-hoc change
-that invalidates a pre-registered gate. It is written down here as the next arm to run
-*with its own before/after numbers on this same fixture*, not quietly folded in after the
-first number looked embarrassing. The honest summary of what ships: **2% of GoEmotions
-rows and 5% of curated ordinary sentences flag, and the flag means "unlike GoEmotions",
-not "meaningless".**
+**The threshold was wrong once, and measuring the shipped path is what caught it.** The
+first export calibrated the threshold on the *unpruned* language model (2.724) and shipped
+the pruned tables, and pruning raises scores — so the artifact's documented 2% false-alarm
+rate was really **9%**, and 2 of the 40 golden-set sentences flagged, including the
+harmless "The meeting is at 3pm in room 204." Nothing in the response schema, the unit
+tests or the family AUROCs could see this: the ranking was unchanged, only the cut moved.
+The fix is structural — the exporter now builds the same `OutOfDomainDetector` the API
+serves with and computes the threshold through it — and a regression test asserts the
+artifact's stated false-alarm rate against its own scoring path, which is the assertion
+that would have failed. After the fix: threshold 3.358, **0/40 golden-set sentences flag**,
+and the digit example sits at 3.25, just under the line.
 
 ## 9. What this report does not claim
 

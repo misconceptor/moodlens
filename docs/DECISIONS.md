@@ -412,3 +412,21 @@ GoEmotions-style items fire and only 2% of in-domain rows do by construction;
 `MOODLENS_OOD_GUARD=false` exists for anyone who prefers the old silence. `/health`
 reports `available: false` when the artifact is missing, because a guard that vanishes
 without a trace is worse than no guard.
+
+**D51. The first shipped threshold was calibrated on a different model than the one that
+served, and only measuring the shipped path caught it.** `export_ood_lm.py` pruned the
+tables for size (contexts with support ≥ 20, top-12 continuations) *after* computing the
+threshold on the unpruned language model. Pruning raises scores, so the stored 2.724
+produced a **9%** false-alarm rate against a documented 2%: 2 of the 40 golden-set
+sentences flagged, including "The meeting is at 3pm in room 204." The family AUROCs, the
+response schema, the tests and the live banner all looked correct — ranking was untouched,
+only the cut was in the wrong place, which is the failure mode that survives unit tests
+because nothing asserts the *calibration* invariant. Fix, structural rather than numeric:
+the exporter instantiates the same `OutOfDomainDetector` the API serves with, and every
+number it writes (threshold, FPR, family AUROCs) is computed through that object. Then a
+regression test asserts the artifact's stated false-alarm rate against its own scoring path
+— the assertion that would have failed by 7 points. Corrected artifact: threshold **3.358**,
+dev FPR 2.0%, **0/40** golden-set flags, and the digit sentence now sits just under the
+line at 3.25. Recorded rather than quietly re-exported because the interesting part is the
+class of bug: any "compression step after calibration" can silently rewrite the operating
+point, and the only defence is to calibrate through the code that serves.

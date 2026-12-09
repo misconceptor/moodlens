@@ -164,11 +164,17 @@ Shipped as `ood_lm.json` (0.5 MB), reported per response as
 `confident, neutral 0.959` *plus* `flagged: true`. Set `MOODLENS_OOD_GUARD=false` to
 disable.
 
-Two measured limits, stated rather than discovered by a user: **numbers and times trip
-it** ("The meeting is at 3pm in room 204." flags at 3.25, because GoEmotions has almost no
-digits), and a short SQL fragment scored 2.49 and did not flag. Measured false-alarm rate
-on curated ordinary sentences is 2/40 (5%); on GoEmotions rows it is 2% by construction.
-The flag means *"unlike the training corpus"*, not *"meaningless"*.
+Two measured limits, stated rather than discovered by a user: **digits are the most
+expensive characters** for the model (GoEmotions contains almost none), so a digit-heavy
+sentence sits closest to the line — "The meeting is at 3pm in room 204." scores 3.25 against
+a 3.358 threshold — and a short SQL fragment scored 2.49 and did not flag at all. Measured
+false-alarm rate: 2% of GoEmotions rows by construction and 0/40 curated golden-set
+sentences. The flag means *"unlike the training corpus"*, not *"meaningless"*.
+
+An earlier build of this artifact stated a 2% false-alarm rate while producing 9%, because
+its threshold was calibrated on the unpruned model and the pruned one shipped. The exporter
+now measures through the served code path and a regression test pins the invariant
+(REPORT §8d).
 
 ## Fairness and bias
 
