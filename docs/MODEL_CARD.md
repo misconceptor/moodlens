@@ -35,17 +35,18 @@ feels.
 - Any decision with consequences for a person.
 - Non-English text (v1 is English-only; §12 lists multilingual as future work).
 
-## Training data (planned, not yet used)
+## Training data
 
-- **GoEmotions** — 58k Reddit comments, 27 emotions + neutral, multi-label.
-  Official train/dev/test split.
+- **GoEmotions** — 58k Reddit comments, 27 emotions + neutral, multi-label. Official
+  train/dev/test split; used as-is (43,410 train / 5,426 dev / 5,427 test rows).
 - **NRC-VAD** lexicon scores aggregated per example as weak supervision for the
-  valence/arousal head.
-- **SemEval-2018 Task 1 EI-reg** for external sanity-checking of valence/arousal.
+  valence/arousal head — the `vad_source` field in the JSONL records which rows got it,
+  and the weak labels are the reason VAD numbers are reported as agreement, not accuracy.
 
-Known domain gap, stated in advance: Reddit comments are not a diary entry, a
-support ticket or a chat with a friend. Register, length and dialect all differ.
-The model card will report the gap rather than explain it away.
+Known domain gap, stated in advance: Reddit comments are not a diary entry, a support
+ticket or a chat with a friend. Register, length and dialect all differ. The model card
+reports the gap rather than explaining it away — the bias probe (§8a of the report) measures
+exactly this and finds register the fragile axis.
 
 ## B1: the runtime fallback
 
@@ -175,6 +176,32 @@ An earlier build of this artifact stated a 2% false-alarm rate while producing 9
 its threshold was calibrated on the unpruned model and the pruned one shipped. The exporter
 now measures through the served code path and a regression test pins the invariant
 (REPORT §8d).
+
+## Human evaluation (run — result negative)
+
+The one question a test set cannot answer: does the rendered face read as the emotion the
+text conveys? 9 raters × 30 fixed items, yes/no, plus a second annotator for κ
+(`eval/reports/human_study_results.md`, REPORT §8).
+
+| measure | value |
+|---|---|
+| endorsement ("yes, the face fits") | 0.681 |
+| mean pairwise Cohen's κ across 9 raters | **0.138** (bar was 0.5) |
+| κ, author-as-annotator vs the 9 raters | 0.219 |
+
+**Because κ failed, the 0.681 is not a result about the face** — it cannot be separated from
+how willing people were to say yes. What the study does establish is the *shape* of the
+failure: 3 of 30 items were endorsed by all 9 raters and 3 by ≤ 3 of 9, concentrated in
+`curiosity`, `approval` and `realization`. Rater notes point at the geometry, not the
+classifier: brows read as a different emotion ("brows too low", "make brows ^ shaped"), eyes
+too large for non-surprise emotions, and the mouth smiling on items that are clearly negative
+("'assault' usually does not cause smiles").
+
+Two deviations, disclosed rather than smoothed: n = 9 instead of the protocol's 10, and the
+second annotator is the author, so that κ is a self-versus-audience number rather than an
+independent reliability estimate. The next face iteration (brow shape, eye aperture, smile
+suppression on negative valence) needs a *fresh* pack, because these 30 items are now
+contaminated.
 
 ## Fairness and bias
 

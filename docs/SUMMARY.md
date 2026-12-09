@@ -94,10 +94,13 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
 
 ## Not done, not claimed
 
-- **Human study** (10 people × 30 items, κ ≥ 0.5) — needs people, not code. Materials are
-  ready: the protocol (`eval/reports/human_study.md`), blank sheets (`make study`), and a
-  tested analysis script (`eval/human_study_analysis.py`) with κ cross-checked against
-  scikit-learn.
+- ~~**Human study**~~ — **run, result negative** (9 raters × 30 items): endorsement 0.681 but
+  mean pairwise κ **0.138** against a 0.5 bar, so the number is not a measurement of the face.
+  The useful part is the shape of the failure: 3/30 items satisfied all nine raters, 3/30
+  satisfied ≤ 3, concentrated in curiosity/approval/realization, and the notes converge on
+  brows too low, eyes too large, mouth smiling on negative text. Next: fix the geometry, then
+  a **fresh** pack (these 30 items are contaminated). Two deviations disclosed: n = 9, and the
+  second annotator is the author. See REPORT §8, `human_study_results.md`, D52.
 - ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
   0.006, abstention revived.
 - ~~**Out-of-domain signal**~~ — **done**, after four failures (`eval/ood_probe.py`,

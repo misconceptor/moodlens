@@ -1,0 +1,617 @@
+{
+  "n_items_requested": 30,
+  "n_items_rated": 30,
+  "n_raters": 9,
+  "protocol_raters": 10,
+  "kappa_target": 0.5,
+  "overall_rate": 0.6814814814814815,
+  "by_state": {
+    "confident": {
+      "items": 30,
+      "mean_rate": 0.6814814814814815
+    }
+  },
+  "reliability": {
+    "mean_pairwise_kappa": 0.1380270124875402,
+    "min_pairwise_kappa": -0.34328358208955223,
+    "pairs": [
+      {
+        "a": "rater02",
+        "b": "rater05_filled",
+        "n": 30,
+        "kappa": 0.08839779005524863
+      },
+      {
+        "a": "rater02",
+        "b": "rater_1",
+        "n": 30,
+        "kappa": 0.2857142857142855
+      },
+      {
+        "a": "rater02",
+        "b": "rater__",
+        "n": 30,
+        "kappa": 0.010152284263959456
+      },
+      {
+        "a": "rater02",
+        "b": "rater__ (2)",
+        "n": 30,
+        "kappa": 0.410480349344978
+      },
+      {
+        "a": "rater02",
+        "b": "rater_pcan",
+        "n": 30,
+        "kappa": -0.34328358208955223
+      },
+      {
+        "a": "rater02",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.31472081218274106
+      },
+      {
+        "a": "rater02",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.13875598086124397
+      },
+      {
+        "a": "rater02",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": -0.10599078341013825
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater_1",
+        "n": 30,
+        "kappa": 0.047619047619047526
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater__",
+        "n": 30,
+        "kappa": 0.18918918918918906
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater__ (2)",
+        "n": 30,
+        "kappa": 0.1101694915254238
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater_pcan",
+        "n": 30,
+        "kappa": -0.03773584905660402
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.39189189189189205
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.25414364640883974
+      },
+      {
+        "a": "rater05_filled",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.18719211822660095
+      },
+      {
+        "a": "rater_1",
+        "b": "rater__",
+        "n": 30,
+        "kappa": 0.44444444444444453
+      },
+      {
+        "a": "rater_1",
+        "b": "rater__ (2)",
+        "n": 30,
+        "kappa": 0.23076923076923075
+      },
+      {
+        "a": "rater_1",
+        "b": "rater_pcan",
+        "n": 30,
+        "kappa": -0.14035087719298214
+      },
+      {
+        "a": "rater_1",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.44444444444444453
+      },
+      {
+        "a": "rater_1",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.12698412698412676
+      },
+      {
+        "a": "rater_1",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.20289855072463756
+      },
+      {
+        "a": "rater__",
+        "b": "rater__ (2)",
+        "n": 30,
+        "kappa": 0.3534482758620689
+      },
+      {
+        "a": "rater__",
+        "b": "rater_pcan",
+        "n": 30,
+        "kappa": 0.09836065573770475
+      },
+      {
+        "a": "rater__",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.3181818181818182
+      },
+      {
+        "a": "rater__",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.16243654822335027
+      },
+      {
+        "a": "rater__",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.21800947867298576
+      },
+      {
+        "a": "rater__ (2)",
+        "b": "rater_pcan",
+        "n": 30,
+        "kappa": -0.10389610389610392
+      },
+      {
+        "a": "rater__ (2)",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.3534482758620689
+      },
+      {
+        "a": "rater__ (2)",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.1484716157205239
+      },
+      {
+        "a": "rater__ (2)",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.14096916299559473
+      },
+      {
+        "a": "rater_pcan",
+        "b": "rater_rater-12",
+        "n": 30,
+        "kappa": -0.06557377049180343
+      },
+      {
+        "a": "rater_pcan",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": -0.19402985074626866
+      },
+      {
+        "a": "rater_pcan",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.01408450704225361
+      },
+      {
+        "a": "rater_rater-12",
+        "b": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.16243654822335027
+      },
+      {
+        "a": "rater_rater-12",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.21800947867298576
+      },
+      {
+        "a": "rater_rater-6",
+        "b": "rater_rater-86",
+        "n": 30,
+        "kappa": -0.10599078341013825
+      }
+    ],
+    "annotator": [
+      {
+        "rater": "rater02",
+        "n": 30,
+        "kappa": -0.016949152542372704
+      },
+      {
+        "rater": "rater05_filled",
+        "n": 30,
+        "kappa": 0.5161290322580646
+      },
+      {
+        "rater": "rater_1",
+        "n": 30,
+        "kappa": 0.10256410256410241
+      },
+      {
+        "rater": "rater__",
+        "n": 30,
+        "kappa": 0.46808510638297907
+      },
+      {
+        "rater": "rater__ (2)",
+        "n": 30,
+        "kappa": 0.1772151898734176
+      },
+      {
+        "rater": "rater_pcan",
+        "n": 30,
+        "kappa": 0.2156862745098037
+      },
+      {
+        "rater": "rater_rater-12",
+        "n": 30,
+        "kappa": 0.2553191489361707
+      },
+      {
+        "rater": "rater_rater-6",
+        "n": 30,
+        "kappa": 0.15254237288135603
+      },
+      {
+        "rater": "rater_rater-86",
+        "n": 30,
+        "kappa": 0.10447761194029843
+      }
+    ],
+    "mean_annotator_kappa": 0.21945218742264663,
+    "reliable": false
+  },
+  "prob_split": {
+    "median_prob": 0.99,
+    "below": {
+      "items": 15,
+      "mean_rate": 0.6296296296296297
+    },
+    "above": {
+      "items": 15,
+      "mean_rate": 0.7333333333333333
+    }
+  },
+  "items": [
+    {
+      "item_id": "1",
+      "model_top1": "admiration",
+      "top1_prob": 0.998,
+      "model_state": "confident",
+      "expected_labels": "admiration",
+      "n": 9,
+      "yes": 5,
+      "rate": 0.5555555555555556
+    },
+    {
+      "item_id": "2",
+      "model_top1": "admiration",
+      "top1_prob": 0.993,
+      "model_state": "confident",
+      "expected_labels": "admiration",
+      "n": 9,
+      "yes": 9,
+      "rate": 1.0
+    },
+    {
+      "item_id": "3",
+      "model_top1": "amusement",
+      "top1_prob": 0.988,
+      "model_state": "confident",
+      "expected_labels": "admiration|amusement",
+      "n": 9,
+      "yes": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "item_id": "4",
+      "model_top1": "amusement",
+      "top1_prob": 0.999,
+      "model_state": "confident",
+      "expected_labels": "amusement",
+      "n": 9,
+      "yes": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "item_id": "5",
+      "model_top1": "anger",
+      "top1_prob": 0.981,
+      "model_state": "confident",
+      "expected_labels": "anger",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "6",
+      "model_top1": "annoyance",
+      "top1_prob": 0.864,
+      "model_state": "confident",
+      "expected_labels": "anger",
+      "n": 9,
+      "yes": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "item_id": "7",
+      "model_top1": "curiosity",
+      "top1_prob": 0.973,
+      "model_state": "confident",
+      "expected_labels": "annoyance",
+      "n": 9,
+      "yes": 1,
+      "rate": 0.1111111111111111
+    },
+    {
+      "item_id": "8",
+      "model_top1": "annoyance",
+      "top1_prob": 0.917,
+      "model_state": "confident",
+      "expected_labels": "annoyance",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "9",
+      "model_top1": "approval",
+      "top1_prob": 0.994,
+      "model_state": "confident",
+      "expected_labels": "approval",
+      "n": 9,
+      "yes": 2,
+      "rate": 0.2222222222222222
+    },
+    {
+      "item_id": "10",
+      "model_top1": "neutral",
+      "top1_prob": 0.939,
+      "model_state": "confident",
+      "expected_labels": "approval",
+      "n": 9,
+      "yes": 8,
+      "rate": 0.8888888888888888
+    },
+    {
+      "item_id": "11",
+      "model_top1": "joy",
+      "top1_prob": 0.994,
+      "model_state": "confident",
+      "expected_labels": "admiration|caring",
+      "n": 9,
+      "yes": 9,
+      "rate": 1.0
+    },
+    {
+      "item_id": "12",
+      "model_top1": "optimism",
+      "top1_prob": 0.992,
+      "model_state": "confident",
+      "expected_labels": "admiration|caring|optimism",
+      "n": 9,
+      "yes": 9,
+      "rate": 1.0
+    },
+    {
+      "item_id": "13",
+      "model_top1": "confusion",
+      "top1_prob": 0.992,
+      "model_state": "confident",
+      "expected_labels": "confusion",
+      "n": 9,
+      "yes": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "item_id": "14",
+      "model_top1": "curiosity",
+      "top1_prob": 0.967,
+      "model_state": "confident",
+      "expected_labels": "confusion",
+      "n": 9,
+      "yes": 4,
+      "rate": 0.4444444444444444
+    },
+    {
+      "item_id": "15",
+      "model_top1": "curiosity",
+      "top1_prob": 0.936,
+      "model_state": "confident",
+      "expected_labels": "curiosity|desire",
+      "n": 9,
+      "yes": 3,
+      "rate": 0.3333333333333333
+    },
+    {
+      "item_id": "16",
+      "model_top1": "surprise",
+      "top1_prob": 0.983,
+      "model_state": "confident",
+      "expected_labels": "curiosity",
+      "n": 9,
+      "yes": 5,
+      "rate": 0.5555555555555556
+    },
+    {
+      "item_id": "17",
+      "model_top1": "desire",
+      "top1_prob": 0.992,
+      "model_state": "confident",
+      "expected_labels": "desire|love",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "18",
+      "model_top1": "desire",
+      "top1_prob": 0.995,
+      "model_state": "confident",
+      "expected_labels": "desire",
+      "n": 9,
+      "yes": 4,
+      "rate": 0.4444444444444444
+    },
+    {
+      "item_id": "19",
+      "model_top1": "realization",
+      "top1_prob": 0.907,
+      "model_state": "confident",
+      "expected_labels": "disappointment",
+      "n": 9,
+      "yes": 5,
+      "rate": 0.5555555555555556
+    },
+    {
+      "item_id": "20",
+      "model_top1": "disappointment",
+      "top1_prob": 0.786,
+      "model_state": "confident",
+      "expected_labels": "disappointment",
+      "n": 9,
+      "yes": 8,
+      "rate": 0.8888888888888888
+    },
+    {
+      "item_id": "21",
+      "model_top1": "neutral",
+      "top1_prob": 0.805,
+      "model_state": "confident",
+      "expected_labels": "annoyance|disappointment|disapproval",
+      "n": 9,
+      "yes": 4,
+      "rate": 0.4444444444444444
+    },
+    {
+      "item_id": "22",
+      "model_top1": "confusion",
+      "top1_prob": 0.968,
+      "model_state": "confident",
+      "expected_labels": "disapproval|neutral",
+      "n": 9,
+      "yes": 6,
+      "rate": 0.6666666666666666
+    },
+    {
+      "item_id": "23",
+      "model_top1": "disgust",
+      "top1_prob": 0.995,
+      "model_state": "confident",
+      "expected_labels": "disgust",
+      "n": 9,
+      "yes": 8,
+      "rate": 0.8888888888888888
+    },
+    {
+      "item_id": "24",
+      "model_top1": "disgust",
+      "top1_prob": 0.995,
+      "model_state": "confident",
+      "expected_labels": "annoyance|disgust",
+      "n": 9,
+      "yes": 8,
+      "rate": 0.8888888888888888
+    },
+    {
+      "item_id": "25",
+      "model_top1": "disgust",
+      "top1_prob": 0.992,
+      "model_state": "confident",
+      "expected_labels": "embarrassment",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "26",
+      "model_top1": "realization",
+      "top1_prob": 0.909,
+      "model_state": "confident",
+      "expected_labels": "embarrassment",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "27",
+      "model_top1": "excitement",
+      "top1_prob": 0.9,
+      "model_state": "confident",
+      "expected_labels": "excitement|neutral",
+      "n": 9,
+      "yes": 8,
+      "rate": 0.8888888888888888
+    },
+    {
+      "item_id": "28",
+      "model_top1": "excitement",
+      "top1_prob": 0.998,
+      "model_state": "confident",
+      "expected_labels": "excitement",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    },
+    {
+      "item_id": "29",
+      "model_top1": "fear",
+      "top1_prob": 0.997,
+      "model_state": "confident",
+      "expected_labels": "admiration|fear",
+      "n": 9,
+      "yes": 5,
+      "rate": 0.5555555555555556
+    },
+    {
+      "item_id": "30",
+      "model_top1": "fear",
+      "top1_prob": 0.998,
+      "model_state": "confident",
+      "expected_labels": "fear",
+      "n": 9,
+      "yes": 7,
+      "rate": 0.7777777777777778
+    }
+  ],
+  "nobody_endorsed": [],
+  "everybody_endorsed": [
+    "2",
+    "11",
+    "12"
+  ],
+  "sources": [
+    "study/ready/rater02.csv",
+    "study/ready/rater05_filled.csv",
+    "study/ready/rater_1.csv",
+    "study/ready/rater__ (2).csv",
+    "study/ready/rater__.csv",
+    "study/ready/rater_pcan.csv",
+    "study/ready/rater_rater-12.csv",
+    "study/ready/rater_rater-6.csv",
+    "study/ready/rater_rater-86.csv"
+  ],
+  "second_annotator": "study/ready/annotator.csv",
+  "pack": "/home/artsiomh/deep/moodlens/eval/reports/study_pack.csv"
+}

@@ -30,7 +30,7 @@ finished product. Being precise about what exists:
 | GoEmotions data pipeline | **working** — 43,410 / 5,426 / 5,427 |
 | ONNX export + parity gate | **working** — fp32 matches torch exactly; int8 rejected at 0.162 drift |
 | Frontend (React/Vite) | working: Studio, Arc, Journal, About — served by the real model |
-| Eval report, human study | three-way baseline report done (`eval/reports/`); study protocol + tested analysis script done, **responses still needed** |
+| Eval report, human study | report done (`eval/reports/REPORT.md`); human study **run and negative** — 9 raters × 30 items, κ 0.138 vs a 0.5 bar, so the 0.681 endorsement is not a measurement of the face (REPORT §8, D52) |
 
 The transformer artifacts ship in `training/artifacts/`, so `/health` reports
 `status: "ok"`, `precision: "fp32-fallback"` and the artifact's own version

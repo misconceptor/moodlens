@@ -430,3 +430,21 @@ dev FPR 2.0%, **0/40** golden-set flags, and the digit sentence now sits just un
 line at 3.25. Recorded rather than quietly re-exported because the interesting part is the
 class of bug: any "compression step after calibration" can silently rewrite the operating
 point, and the only defence is to calibrate through the code that serves.
+
+**D52. The human study ran, failed its κ bar, and is published with that verdict attached.**
+9 raters × 30 items gave 0.681 endorsement and mean pairwise κ 0.138 (min −0.343) against a
+0.5 bar, so the endorsement figure is not a measurement of the face — it cannot be separated
+from rater yea-saying, and the analysis script (written before the data existed, D48) refuses
+to call it reliable rather than quietly reporting "68% of raters agreed". Three deviations
+are stated in the report instead of smoothed: n = 9 instead of 10; the second annotator is
+the author, so κ(annotator, raters) = 0.219 is a self-versus-audience number and not
+independent reliability; and the pack contained no `uncertain` items, so the abstention face
+got no test. What made the study worth running anyway is the per-item spread and the notes:
+3/30 items satisfied all nine raters and 3/30 satisfied ≤ 3, concentrated in curiosity,
+approval and realization, and six sheets independently complained about the same three
+geometry features (brows too low / not ^-shaped, eyes too large, mouth smiling on negative
+text). That converts a vague "does the face work?" into a specific mapping change with a
+testable target — and the follow-up must use a *fresh* pack, since ten people have now seen
+these 30 items. The temptation was to report 0.681 as "the face reads correctly 68% of the
+time"; κ exists precisely to stop that sentence, and the fact that the number looked fine is
+what makes the discipline worth keeping.

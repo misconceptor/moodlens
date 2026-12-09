@@ -155,13 +155,65 @@ different label, so it subtracts from *love*.
 | dev-tuned threshold protocol | inflated numbers from tuning on test | enforced in `eval/metrics.py` |
 | feedback loop (S8) | verdicts + corrected labels stored, summary surfaced in `/journal` | working; **no retraining**, deliberately — it is a pool for future work |
 
-## 8. Human study (not done — the main gap)
+## 8. Human study — run, and it failed its own reliability bar
 
-Spec §11: 10 volunteers × 30 fixed outputs, "does this face express the emotion the
-text conveys?", yes/no, with Cohen's κ against a second annotator; target κ ≥ 0.5.
-Pack generated (`study_pack.csv`, 30 stratified items), protocol written
-([`human_study.md`](human_study.md)). Nothing in this report claims the face works;
-that is the one question test-set numbers cannot answer.
+Spec §11 asked for 10 volunteers × 30 fixed outputs, "does this face express the emotion the
+text conveys?", yes/no, with Cohen's κ against a second annotator and a target of κ ≥ 0.5.
+Materials were built first (§8 preamble below); responses now exist and the result is
+**negative**, so it is reported as measured.
+
+**What was collected.** 9 raters × 30 items (`study/ready/`, analysed by
+`eval/human_study_analysis.py` → [`human_study_results.md`](human_study_results.md)).
+Two protocol deviations, both stated rather than smoothed:
+
+- **n = 9, not 10.** The protocol asked for ten.
+- **The second annotator is the author.** The annotator sheet's notes are design critiques
+  ("'this' means eyebrows should be just a bit lower"), i.e. the person who drew the face
+  rated it. That makes κ(annotator, raters) a *self-versus-audience* number, not an
+  independent reliability estimate, and it is reported under that label.
+
+**The numbers.**
+
+| measure | value |
+|---|---|
+| overall endorsement (share of rater/item pairs answering *yes*) | **0.681** |
+| mean pairwise Cohen's κ across the 9 raters (36 pairs) | **0.138** (min −0.343) |
+| κ between the author-as-annotator and the 9 raters | 0.219 |
+| items endorsed by all 9 (items 2, 11, 12) | 3 of 30 |
+| items endorsed by ≤ 3 of 9 (items 7, 9, 15) | 3 of 30 |
+
+**68% of the time a rater said "yes, the face fits" — and that number cannot be read as a
+result**, because the raters did not agree with each other (κ 0.138 against a 0.5 bar). With
+so little agreement, "the face works 68% of the time" would be an artefact of how often
+people are disposed to say yes, not a measurement of the face. The spread is the honest
+finding: three items satisfied everyone and three satisfied almost nobody, which means the
+face is not uniformly mediocre — it is right about some expressions and wrong about others,
+and the labels with the worst agreement are `curiosity` (items 7, 14, 15), `approval`
+(item 9) and `realization` (items 19, 26).
+
+**What the raters' notes say, which is more useful than the number.** Six of the ten sheets
+carried free-text, and they converge on the same three complaints:
+
+1. **Brows.** "brows too low", "make brows ^ shaped", "raise one brow" — the brow geometry
+   is read as a different emotion than intended (items 2, 4, 6, 12, 15, 23). The face has
+   one brow channel; the notes ask for shape, not just height.
+2. **Eyes.** "eyes too big", "eyes slightly closer", "eyes more closed" — the sclera-dominant
+   wide-eye pose reads as surprise/curiosity on items that are not those (items 22, 30).
+3. **Smile where there should be none.** "the mouth should not smile in this sentence",
+   "'assault' usually does not cause smiles" (items 7, 9, 24) — the smile channel recovers
+   to positive from weakly negative predictions, which is the archetype-collapse bug fixed
+   in D27 returning in a milder form.
+
+**What this supports.** One claim only: *on these 30 items, with these 9 raters, the rendered
+faces are not reliably readable as the intended emotion, and the disagreement concentrates in
+curiosity/approval/realization.* It says nothing about the classifier — raters never saw a
+label — and nothing about items outside the pack.
+
+**What happens next, given this.** The failure is in the face geometry, not in the model, so
+the next iteration is a mapping change (brow shape and eye aperture per archetype, and a
+suppression rule for the smile channel on negative valence), followed by a *fresh* study pack
+and a re-run — the same 30 items would be contaminated now that ten people have seen them.
+The report will carry the second result next to this one, whatever it says.
 
 ## 8a. Abstention: dead, then revived by calibration
 
@@ -343,5 +395,8 @@ and the digit example sits at 3.25, just under the line.
   fitted on dev, in-domain only. Confidence on out-of-domain text is not calibrated
   at all (gibberish returns 0.96).
 - No claim of convergence. Three epochs, still improving when the run stopped.
-- No claim about the face's readability. That is the human study.
+- No claim about the face's readability. The human study ran (§8) and the raters did
+  not agree with each other (κ 0.138), so the only supported statement is the negative
+  one: on these 30 items these faces are not reliably readable, and the failure clusters
+  in curiosity/approval/realization.
 - No claim that the app measures feelings. It estimates how text reads.
