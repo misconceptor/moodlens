@@ -28,7 +28,10 @@ every decision: [`docs/DECISIONS.md`](DECISIONS.md).
 | **B3 transformer (shipped)** | **0.526** | **0.591** | **0.006** | 45.5 ms @4 threads | 311 MB |
 
 Target from the plan: p95 ≤ 120 ms on 4 vCPU → **measured 45.5 ms**. Measured on this
-machine's 16 threads and on 4 threads, tokenisation included.
+machine's 16 threads and on 4 threads, tokenisation included. The figure is load-sensitive:
+the same artifact re-measured while the machine was busy gave 58.9 ms at 4 threads and
+18.0 ms warm, and 13.1 ms inside the container idle — the budget holds in every case, but a
+latency number is only a measurement together with its conditions (REPORT §6).
 
 ## Five things worth knowing (all measured, all written down)
 

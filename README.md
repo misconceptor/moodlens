@@ -50,7 +50,7 @@ places it breaks. Start there if you want to understand the project rather than 
 ```bash
 make install      # venv + runtime & dev dependencies
 make run          # http://localhost:8000/docs
-make test         # 200 tests
+make test         # 219 backend + eval tests, 10 frontend tests (make test-web)
 ```
 
 The whole app in one container — **one port, all four pages**:
