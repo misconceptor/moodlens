@@ -20,8 +20,11 @@ run: ## run the API (no reload) on $(PORT)
 dev: ## run the API with reload
 	$(PY) -m uvicorn app.main:app --app-dir backend --reload --port $(PORT)
 
-test: ## run the test suite
+test: ## run the test suite (backend + eval)
 	$(PY) -m pytest
+
+test-web: ## run the frontend tests (vitest)
+	cd frontend && npm test
 
 data: ## download GoEmotions and build training/data/*.jsonl
 	$(PY) training/prepare_data.py

@@ -142,6 +142,7 @@ different label, so it subtracts from *love*.
 | model artifact | — | 311 MB fp32 |
 | degradation path | must never die | deleting `model.onnx` → `degraded: true`, B1 serves |
 | in-container latency (warm, all cores) | — | p50 11.5 ms, p95 **13.1 ms**, max 13.4 ms |
+| latency is load-sensitive | — | re-measured while the machine was busy: **18.0 ms** warm and **58.9 ms** at 4 threads, same artifact, same code. The figures above were taken idle; the budget check holds either way, but a latency number without its load is not a measurement |
 | container calibration | — | `isotonic` — curves ship in the image; the container abstains on "Yeah that was inexcusable" (0.165) |
 | `docker compose up` | one URL, all four pages | **yes** — SPA compiled by a Node stage, served by FastAPI at `/`; verified in-container (cold start 3 s, image 1.42 GB) |
 

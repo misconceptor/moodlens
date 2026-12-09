@@ -502,3 +502,21 @@ face for an insult with an ambiguous target — not proof of quality, but proof 
 Two costs are recorded rather than hidden: n = 5 with no second annotator means the protocol's κ
 is not computable this round, and the pack's deliberate stratum mix means the pooled 0.873 must
 never be quoted alone.
+
+**D56. The retrain produced the same model, and the only reason that was visible is that the
+training report records its own flags.** A second Colab run was launched to spend four more
+epochs on the transformer (dev macro-F1 was still climbing: 0.376 → 0.392 → 0.404) with
+`--dynamic-padding --amp`. What came back had a **bit-identical checkpoint** (`two_head.pt` md5
+`78af307a…`) and a `train_report.json` reading `epochs: 3, amp: false, dynamic_padding: false`:
+the uploaded notebook predated the change, so cell 6 ran the old command and the run was a
+faithful *reproduction* rather than a retrain. Two things made this catchable instead of
+invisible — the report records the resolved config, including the two flags, and the checkpoint
+hash is compared rather than assumed. The remedy is structural: the notebook is generated from
+`colab/build_notebook.py` and now carries the flags in cell 6, so "run the notebook" and "run the
+retrain" are the same action; and the header says so. The re-exported artifacts were still worth
+keeping: `make verify` re-ran the parity gate (fp32 |Δprob| 1e-6, int8 0.1621 — over tolerance,
+so fp32 ships as before) and `eval/evaluate.py` reproduced the shipped numbers exactly (macro-F1
+0.526, micro 0.591, ECE 0.006), which is the first independent confirmation that the published
+figures come out of the artifact and not out of one lucky run. Also fixed here: `make bundle`
+was zipping `study/`, i.e. two rounds of volunteers' answers, into the archive meant for Colab;
+it is excluded now, and the upload is 356 kB instead of 5.9 MB.

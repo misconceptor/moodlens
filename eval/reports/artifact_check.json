@@ -2,7 +2,7 @@
   "tolerance": 0.01,
   "opset": 18,
   "samples": 16,
-  "latency_sample": 120,
+  "latency_sample": 200,
   "latency_threads": 4,
   "backbone": "distilroberta-base",
   "versions": {
@@ -15,24 +15,24 @@
       "samples": 16,
       "max_abs_prob_delta": 1e-06,
       "top1_agreement": 1.0,
-      "p50_ms": 44.35,
-      "p95_ms": 45.49,
-      "p99_ms": 46.22,
-      "examples": 120,
+      "p50_ms": 46.57,
+      "p95_ms": 58.92,
+      "p99_ms": 86.05,
+      "examples": 200,
       "threads": 4,
-      "size_mb": 311.1,
+      "size_mb": 311.9,
       "within_tolerance": true
     },
     "int8-all": {
       "samples": 16,
       "max_abs_prob_delta": 0.162077,
       "top1_agreement": 1.0,
-      "p50_ms": 24.86,
-      "p95_ms": 25.36,
-      "p99_ms": 26.08,
-      "examples": 120,
+      "p50_ms": 26.09,
+      "p95_ms": 27.14,
+      "p99_ms": 28.21,
+      "examples": 200,
       "threads": 4,
-      "size_mb": 78.0,
+      "size_mb": 78.7,
       "within_tolerance": false
     }
   }

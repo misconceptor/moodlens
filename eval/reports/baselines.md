@@ -12,8 +12,8 @@ tuning on dev, and the same test split. Thresholds are never tuned on test.
 | baseline | macro-F1 | micro-F1 | ECE | p95 latency | size | notes |
 |---|---|---|---|---|---|---|
 | B1 lexicon (VADER + cues) | 0.318 | 0.373 | 0.250 | 0.1 ms | 0.0 MB | no training, ships in the image |
-| B2 tf-idf + logreg | 0.449 | 0.523 | 0.054 | 3.1 ms | 12.4 MB | word 1-2 grams, 28 binary LR |
-| B3 distilroberta (onnx) | 0.526 | 0.591 | 0.006 | 10.4 ms | 311.1 MB | 3 epochs on T4, mean-pooled |
+| B2 tf-idf + logreg | 0.449 | 0.523 | 0.054 | 3.4 ms | 12.4 MB | word 1-2 grams, 28 binary LR |
+| B3 distilroberta (onnx) | 0.526 | 0.591 | 0.006 | 18.0 ms | 311.9 MB | 3 epochs on T4, mean-pooled |
 
 **B2 − B1 macro-F1: +0.132**
 
