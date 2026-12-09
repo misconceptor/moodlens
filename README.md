@@ -39,6 +39,12 @@ string. Delete the artifacts and the same build degrades to B1 with
 
 ---
 
+## How it works (primer, in Russian)
+
+[`docs/PRIMER.md`](docs/PRIMER.md) walks the whole path — text → guardrail → model →
+calibration → abstention/OOD → emoji → face → UI, with the real numbers and the
+places it breaks. Start there if you want to understand the project rather than run it.
+
 ## Quickstart
 
 ```bash
