@@ -21,15 +21,20 @@ agreement tells us nothing.
 
 ## How to do it
 
-1. You will get a file named like `rater03.csv`. Open it in a spreadsheet (Excel, Numbers,
-   LibreOffice, Google Sheets — anything that reads CSV).
-2. It has four columns: `item_id`, `text`, `rater_yes_no`, `notes`.
-3. For each row: read the `text`, open https://… (the link you were given) or look at the
-   screenshots you were sent, paste the text into the box, look at the face, and type
+1. You will get **two things**: a file named like `rater03.csv`, and a folder (or a chat
+   thread) with **30 images named `1.png` … `30.png`**. Each image is the face the app shows
+   for the item with that number.
+2. Open the CSV in a spreadsheet (Excel, Numbers, LibreOffice, Google Sheets — anything that
+   reads CSV). It has four columns: `item_id`, `text`, `rater_yes_no`, `notes`.
+3. For each row: read the `text`, look at the image whose number matches `item_id`, and type
    **`y`** or **`n`** into `rater_yes_no`.
 4. Do all 30. Please do not skip items — a skipped item is not the same as a `n`, and the
    analysis treats it as missing.
-5. Save the file **as CSV** (keep the same column names) and send it back.
+5. Save the file **as CSV** (keep the same column names, do not rename it) and send it back.
+
+The images contain only the face, on purpose: no emotion words, no emoji, no numbers. If
+you also want to try the live app, that is fine, but answer from the images — the app shows
+the model's own answer next to the face, and seeing it would spoil the study.
 
 The `notes` column is optional. Use it if something is odd ("the face looks angry but I
 think the text is joking") — those notes are the most interesting part of the results.

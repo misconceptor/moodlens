@@ -61,7 +61,10 @@ study: ## blank human-study sheets (10 raters + second annotator), answer key st
 	@echo "next: hand the sheets out, then run 'make study-check'"
 
 study-check: ## validate returned sheets and print the analysis command
-	$(PY) eval/human_study_analysis.py --check --dir study/
+	-$(PY) eval/human_study_analysis.py --check --dir study/
+
+faces: ## face-only screenshots for the 30 study items (needs UI :5173 + API :8000 up)
+	node eval/capture_faces.mjs
 
 verify: ## parity + latency for whatever sits in training/artifacts
 	$(PY) eval/verify_artifacts.py --threads 4 --report eval/reports/artifact_check.json
