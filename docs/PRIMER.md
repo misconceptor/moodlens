@@ -273,7 +273,7 @@ GoEmotions. Скор = средний NLL на символ: чем хуже т�
 
 ## 9. Как это проверяется
 
-**212 тестов.** Что именно они защищают:
+**217 тестов.** Что именно они защищают:
 
 - **правила композиции** (`test_analysis.py`): abstention даёт нейтральную позу, плохие новости не
   улыбаются, guardrail не считает эмоции;
@@ -310,7 +310,7 @@ REPORT §8, решения D48–D53.
 ```bash
 make install      # venv + зависимости
 make data         # скачать GoEmotions, собрать training/data/*.jsonl
-make test         # 212 тестов
+make test         # 217 тестов
 make run          # API на :8000 (/docs)
 make dev          # UI на :5173
 

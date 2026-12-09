@@ -252,9 +252,10 @@ face that the automated check cannot fault. Recorded because the first plan was 
 
 ## 8a. Abstention: dead, then revived by calibration
 
-The pack attempted to include items the model was unsure about and could not find any:
-across a 400-row GoEmotions pool, **every** top probability was ≥ 0.35. Probing
-out-of-domain input makes the problem sharper:
+Before calibration, the pack could not find a single item the model was unsure about: across a
+400-row pool **every** top probability was ≥ 0.35, which is what "never abstains" looks like
+from the outside. (The 400-row pool was also measured through the wrong path — see the
+correction below.) Probing out-of-domain input makes the problem sharper:
 
 | input | B3 (serving) | B1 (fallback) |
 |---|---|---|
@@ -283,6 +284,22 @@ What is **still** missing: gibberish remains confidently neutral (`asdf qwer` �
 out-of-domain input needs an explicit OOD signal (unknown-token ratio or predictive
 entropy) — future work. Abstention now works **inside** the distribution and still
 fails outside it; that is stated here rather than discovered by a user.
+
+### 8a-bis. Correction: round 1's pack searched for abstentions through the wrong model
+
+Round 1 reported that no item under the 0.35 threshold could be found, and the study therefore
+could not test the abstention face. That conclusion was **wrong, and the reason is the same
+class of bug as D51**: `eval/human_study_pack.py` scored candidates with ONNX + **temperature**
+calibration, while the API serves **isotonic** probabilities. On a 300-row sample of the test
+split the temperature path's minimum top-1 probability is **0.729** — nothing can ever fall
+under 0.35 — while the serving path puts **6.7%** of rows under it (minimum 0.221).
+
+Consequence: the abstention face was never tested in round 1, not because GoEmotions has no
+ambiguous items, but because the pack was built from a different model than the one that runs.
+Round 2's generator (`eval/human_study_pack_v2.py`) searches through `PredictorRegistry` — the
+serving path — and finds 4 abstentions immediately; they are in
+[`study_pack_v2.csv`](study_pack_v2.csv) (D54). The lesson is the same one D51 taught about the
+OOD threshold: *measure the artifact that serves*, never a parallel implementation of it.
 
 ### 8b. The two cheap OOD signals do not work here (`eval/ood_probe.py`)
 

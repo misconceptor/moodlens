@@ -63,6 +63,9 @@ study: ## blank human-study sheets (10 raters + second annotator), answer key st
 study-check: ## validate returned sheets and print the analysis command
 	-$(PY) eval/human_study_analysis.py --check --dir study/
 
+pack2: ## build round 2's study pack (fresh items, balanced by the automated proxy)
+	$(PY) eval/human_study_pack_v2.py --write
+
 faces: ## face-only screenshots for the 30 study items (needs UI :5173 + API :8000 up)
 	node eval/capture_faces.mjs
 

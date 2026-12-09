@@ -466,3 +466,21 @@ before/after on the same fixtures before it earns a line of code. What actually 
 model whose valence is ≈ 0 on affectless text — a neutral face there is correct — and a
 handful of label disagreements that belong to the benchmark, not the rig. So the next step is a
 fresh study pack to see whether κ = 0.138 even reproduces, not a speculative face redesign.
+
+**D54. Round 1 never tested abstention because its pack was built from the wrong model, and
+round 2 fixes the generator rather than the claim.** The report said the pack "could not find
+any items under the 0.35 threshold" and concluded that the abstention face was untested because
+GoEmotions contains no ambiguous items. Rebuilding the search exposed both halves as wrong:
+`human_study_pack.py` scored candidates through ONNX + temperature calibration, while the API
+serves isotonic — on a 300-row sample the temperature path's minimum top-1 is 0.729 (nothing can
+fall under 0.35) and the serving path puts 6.7% of rows there, minimum 0.221. That is the second
+instance of one bug class in this project: **measuring a parallel implementation instead of the
+artifact that serves**, after D51's OOD threshold. Round 2's generator therefore searches through
+`PredictorRegistry`, finds four abstentions immediately, and puts them in the pack — so the next
+study tests the pose that was previously only claimed. Two further design changes came from round
+1 rather than from theory: no text is reused (normalised comparison against the 30 burnt items),
+and the pack is *deliberately* 21/9 split between items the automated proxy calls coherent and
+items it suspects, because that split is the experiment — if proxy-suspect items draw more human
+disagreement, the cheap deterministic check can replace another human round; if they do not, the
+proxy remains only a regression gate. Either way the result must be reported per stratum, never
+pooled, or the deliberate mix becomes a fabricated average.

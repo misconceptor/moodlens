@@ -56,6 +56,30 @@ in the CSV for scoring, not for the rater, and the rater sheets are generated wi
   at 0.0 is a different result from a uniform 0.7.
 - If fewer than 10 raters complete the pack, say so and report n.
 
+## Round 2 (materials ready, needs people)
+
+Round 1 is closed and negative (κ 0.138, REPORT §8). Round 2 is prepared but **not run**, and
+it is a different experiment, not a repeat:
+
+```bash
+make pack2     # -> eval/reports/study_pack_v2.csv + study_pack_v2.md
+make study     # blank sheets (adjust rater count/codes if needed)
+make faces     # (no-op: the faces folder already matches the current code)
+```
+
+Three design changes, each answering a failure of round 1:
+
+1. **No reused text.** Every item is checked against round 1's 30 (normalised), so raters
+   cannot answer from memory.
+2. **Abstentions are actually in the pack** — 4 of them, found by searching the serving path
+   (`PredictorRegistry`). Round 1's pack searched a temperature-calibrated ONNX path, whose
+   minimum top-1 is 0.729, so nothing could ever fall under the 0.35 threshold; the abstention
+   face went untested for a measurement reason, not a data reason (REPORT §8a-bis, D54).
+3. **Deliberate proxy balance: 21 items `ok`, 9 `suspect`.** That split *is* the experiment: if
+   the items `eval/face_readability.py` suspects draw more human disagreement than the ones it
+   calls coherent, the cheap deterministic check can stand in for another human round. Report
+   **per stratum**, never pooled.
+
 ## Analysis script
 
 `eval/human_study_analysis.py` exists and is **tested** (16 tests, including a
