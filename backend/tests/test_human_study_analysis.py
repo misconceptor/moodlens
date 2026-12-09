@@ -185,6 +185,41 @@ def test_check_output_names_only_the_complete_sheets(tmp_path: Path) -> None:
     assert "rater02.csv" not in text.split("```bash")[1]
 
 
+def test_annotator_sheet_is_not_offered_as_a_rater(tmp_path: Path) -> None:
+    """The form route puts annotator.csv next to the raters; it must not become one.
+
+    Counting the annotator as an extra rater would inflate n, and — worse — its answers
+    would enter the pairwise κ that the protocol uses to judge whether the task is
+    measurable at all.
+    """
+    pack = write_pack(
+        tmp_path / "pack.csv",
+        [("1", "joy", 0.9, "confident"), ("2", "anger", 0.2, "uncertain")],
+    )
+    rater = write_answers(tmp_path / "rater01.csv", {"1": "y", "2": "n"})
+    annotator = write_answers(tmp_path / "annotator.csv", {"1": "y", "2": "y"}, "annotator_yes_no")
+
+    report = hsa.check_sheets(pack, [rater, annotator])
+    assert [entry["is_annotator"] for entry in report] == [False, True]
+
+    text = hsa.render_check(report, pack_path=pack)
+    assert "annotator.csv (annotator) — complete" in text
+    # The assertion has to be about the *command*, not the listing above it: the listing
+    # mentions annotator.csv legitimately.
+    command = text.split("```bash")[1].split("```")[0]
+    raters_part = command.split("--second-annotator")[0]
+    assert "annotator.csv" not in raters_part
+    assert f"--second-annotator {annotator}" in command
+
+
+def test_without_an_annotator_the_report_says_kappa_is_missing(tmp_path: Path) -> None:
+    pack = write_pack(tmp_path / "pack.csv", [("1", "joy", 0.9, "confident")])
+    rater = write_answers(tmp_path / "rater01.csv", {"1": "y"})
+    text = hsa.render_check(hsa.check_sheets(pack, [rater]), pack_path=pack)
+    assert "--second-annotator <missing>" in text
+    assert "κ cannot be computed" in text
+
+
 def test_check_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     pack = write_pack(tmp_path / "pack.csv", [("1", "joy", 0.9, "confident")])
     folder = tmp_path / "study"

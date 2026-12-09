@@ -50,6 +50,12 @@ think the text is joking") — those notes are the most interesting part of the 
 
 Time: about 15 minutes for 30 items, in one sitting.
 
+## If you were sent a Google Form link instead
+
+Same study, same 30 items, same images — just a web form: type the code you were given,
+then pick **Yes** or **No** for each item and submit. Nothing else changes; you can skip the
+rest of this page.
+
 ## What happens to your answers
 
 - Only the `y`/`n` answers and your optional notes are kept. Your name is not stored

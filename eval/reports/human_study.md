@@ -58,12 +58,24 @@ in the CSV for scoring, not for the rater, and the rater sheets are generated wi
 
 ## Analysis script
 
-`eval/human_study_analysis.py` exists and is **tested** (13 tests, including a
+`eval/human_study_analysis.py` exists and is **tested** (16 tests, including a
 cross-check of its κ against `sklearn.metrics.cohen_kappa_score` on random data). It was
 written before any responses existed, on purpose: the protocol's promise that the
 analysis cannot be tuned to flatter the result only holds if the code predates the data
 (D48). What it *cannot* be is run — there are no responses yet, and it prints "nothing
 to analyse yet" rather than a zero.
+
+## Two collection routes
+
+Both produce identical sheets, and the analysis cannot tell them apart:
+
+| route | best when | see |
+|---|---|---|
+| CSV sheets (`make study`) | you can hand each person a file and they have a spreadsheet app | this document, §Procedure |
+| **Google Form** | one link is easier, or raters are on phones | `eval/reports/human_study_form.md` |
+
+The form route needs `Python eval/google_form_import.py` to widen/narrow the export; that
+converter is tested separately (20 tests) and accepts `да/нет` as well as `yes/no`.
 
 Run it in three steps:
 

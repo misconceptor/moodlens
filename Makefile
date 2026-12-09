@@ -66,6 +66,12 @@ study-check: ## validate returned sheets and print the analysis command
 faces: ## face-only screenshots for the 30 study items (needs UI :5173 + API :8000 up)
 	node eval/capture_faces.mjs
 
+form-questions: ## the 30 Google Form question titles (see eval/reports/human_study_form.md)
+	$(PY) eval/google_form_import.py --emit-questions study/form_questions.txt
+
+form-import: ## convert a Google Forms CSV export: make form-import FORM=~/Downloads/form.csv
+	$(PY) eval/google_form_import.py --input "$(FORM)" --out study/form --annotator-code annotator
+
 verify: ## parity + latency for whatever sits in training/artifacts
 	$(PY) eval/verify_artifacts.py --threads 4 --report eval/reports/artifact_check.json
 

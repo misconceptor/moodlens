@@ -406,6 +406,21 @@ def render_markdown(summary: dict[str, object], *, raters_note: str = "") -> str
     return "\n".join(lines)
 
 
+def _is_annotator_sheet(path: Path) -> bool:
+    """True when the sheet answers in the second annotator's column.
+
+    Detected from the header rather than the filename: the form route writes
+    ``annotator.csv``, but a renamed export must still be recognised, and getting this
+    wrong would count the annotator as an extra rater — inflating n and corrupting κ.
+    """
+    try:
+        with path.open(newline="", encoding="utf-8") as handle:
+            header = next(csv.reader(handle), [])
+    except OSError:
+        return False
+    return "annotator_yes_no" in [column.strip() for column in header]
+
+
 def check_sheets(pack_path: Path, paths: list[Path]) -> list[dict[str, object]]:
     """Validate returned sheets before the analysis runs.
 
@@ -418,7 +433,11 @@ def check_sheets(pack_path: Path, paths: list[Path]) -> list[dict[str, object]]:
     expected = {item.item_id for item in pack}
     report: list[dict[str, object]] = []
     for path in paths:
-        entry: dict[str, object] = {"sheet": path.name, "path": str(path)}
+        entry: dict[str, object] = {
+            "sheet": path.name,
+            "path": str(path),
+            "is_annotator": _is_annotator_sheet(path),
+        }
         try:
             answers = load_ratings(path)
         except ValueError as exc:
@@ -444,15 +463,20 @@ def render_check(report: list[dict[str, object]], *, pack_path: Path) -> str:
     """Human-readable completion report plus the exact command to run next."""
     lines = ["# Sheet check", ""]
     complete: list[str] = []
+    annotators: list[str] = []
     for entry in report:
         name = entry["sheet"]
+        label = f"{name} (annotator)" if entry.get("is_annotator") else name
         if entry.get("error"):
-            lines.append(f"- **{name}** — unreadable: {entry['error']}")
+            lines.append(f"- **{label}** — unreadable: {entry['error']}")
         elif not entry.get("answered"):
-            lines.append(f"- **{name}** — empty (0 answered)")
+            lines.append(f"- **{label}** — empty (0 answered)")
         elif entry["ok"]:
-            lines.append(f"- {name} — complete ({entry['answered']}/{entry['expected']})")
-            complete.append(str(entry["path"]))
+            lines.append(f"- {label} — complete ({entry['answered']}/{entry['expected']})")
+            if entry.get("is_annotator"):
+                annotators.append(str(entry["path"]))
+            else:
+                complete.append(str(entry["path"]))
         else:
             detail = []
             if entry.get("missing"):
@@ -460,23 +484,32 @@ def render_check(report: list[dict[str, object]], *, pack_path: Path) -> str:
             if entry.get("unknown"):
                 detail.append(f"{len(entry['unknown'])} unknown item ids")
             lines.append(
-                f"- **{name}** — {entry['answered']}/{entry['expected']} answered "
+                f"- **{label}** — {entry['answered']}/{entry['expected']} answered "
                 f"({', '.join(detail)})"
             )
     lines.append("")
     if complete:
+        command = ["python eval/human_study_analysis.py"]
+        command += [f"--rater {path}" for path in complete]
+        command.append("--second-annotator " + (annotators[0] if annotators else "<missing>"))
         lines.append("Run the analysis with the complete sheets:")
         lines.append("")
         lines.append("```bash")
-        lines.append(
-            "python eval/human_study_analysis.py "
-            + " ".join(f"--rater {path}" for path in complete)
-            + " --second-annotator study/annotator.csv --write"
-        )
+        lines.append(" ".join(command) + " --write")
         lines.append("```")
         lines.append("")
+        if len(annotators) > 1:
+            lines.append(
+                f"Note: {len(annotators)} annotator sheets found; using the first. "
+                "There should be exactly one."
+            )
+        if not annotators:
+            lines.append(
+                "Note: no annotator sheet yet, so the protocol's κ cannot be computed. "
+                "`annotator.csv` is one extra person, answering independently."
+            )
         lines.append(
-            f"Pack used: `{pack_path}`. A sheet that is incomplete is left out rather than "
+            f"Pack used: `{pack_path}`. An incomplete sheet is left out rather than "
             "silently padded."
         )
     else:
