@@ -38,7 +38,11 @@
   button { font:inherit; border-radius:999px; border:1px solid var(--accent);
            background:var(--accent); color:#10131a; padding:.5rem 1.1rem; cursor:pointer; }
   button:disabled { opacity:.45; cursor:not-allowed; }
-  #code { max-width:22rem; }
+  #code { max-width:11rem; background:#0d0f14; color:var(--text); border:1px solid var(--line);
+          border-radius:999px; padding:.4rem .8rem; font:inherit; font-size:.9rem; }
+  #code:read-only { border-style:dashed; }
+  .code-label { display:flex; align-items:center; gap:.5rem; color:var(--muted);
+                font-size:.9rem; }
   .warn { color:var(--warn); font-size:.9rem; }
 </style>
 </head>
@@ -51,18 +55,22 @@
   <p class="muted">Answer on first impression (~5 seconds each). There is no answer key and
      you are not being tested. Your answers stay in this file until you press download —
      nothing is sent anywhere.</p>
-  <p><label for="code"><strong>Your code</strong></label> — the one you were given
-     (e.g. <code>rater-3</code>, or <code>annotator</code>).
-     <input type="text" id="code" placeholder="rater-1" autocomplete="off"></p>
+  <p id="code-block"><strong>Your code</strong> — the one you were given
+     (e.g. <code>rater-3</code>, or <code>annotator</code>). Type it in the bar at the
+     bottom of the screen.</p>
 </header>
 <main id="items">__ITEMS__</main>
 <div class="bar">
+  <label for="code" class="code-label"><span id="code-caption">code</span>
+    <input type="text" id="code" placeholder="rater-1" autocomplete="off">
+  </label>
   <span class="progress" id="progress">0 of __COUNT__ answered</span>
   <button id="download" disabled>Download my answers (CSV)</button>
   <span class="warn" id="hint"></span>
 </div>
 <script>
 const ITEMS = __DATA__;
+const LOCKED_CODE = __CODE__;
 const KEY = "moodlens-study-v1";
 const state = JSON.parse(localStorage.getItem(KEY) || "{}");
 
@@ -112,7 +120,22 @@ for (const item of ITEMS) {
 }
 
 const codeInput = document.getElementById("code");
-codeInput.value = state.code || "";
+if (LOCKED_CODE) {
+  // A per-rater copy: the code is already inside, so the rater types nothing and the
+  // download filename still comes out correctly labelled.
+  state.code = LOCKED_CODE;
+  codeInput.value = LOCKED_CODE;
+  codeInput.style.display = "none";
+  const caption = document.getElementById("code-caption");
+  if (caption) caption.textContent = "code: " + LOCKED_CODE;
+  const block = document.getElementById("code-block");
+  if (block) {
+    block.innerHTML =
+      "Your code: <strong>" + LOCKED_CODE + "</strong> — already filled in, nothing to type.";
+  }
+} else {
+  codeInput.value = state.code || "";
+}
 codeInput.addEventListener("input", () => {
   state.code = codeInput.value;
   save();

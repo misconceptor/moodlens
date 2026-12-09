@@ -69,8 +69,65 @@ def test_build_embeds_every_item_and_image(fixtures: dict[str, Path]) -> None:
     assert stats["items"] == 2
     assert page.count('id="card-') == 2
     assert page.count("data:image/png;base64,") == 2
-    assert "__ITEMS__" not in page and "__DATA__" not in page and "__COUNT__" not in page
+    for placeholder in ("__ITEMS__", "__DATA__", "__COUNT__", "__CODE__"):
+        assert placeholder not in page
     assert "2 of 2" in page
+
+
+def test_a_locked_code_is_baked_in_and_typed_by_nobody(fixtures: dict[str, Path]) -> None:
+    """Per-rater copies carry the code, so the download names itself correctly.
+
+    The blank form keeps the input in the sticky bar (where the "enter your code" hint is),
+    which was the confusing part: a field at the top and a prompt at the bottom.
+    """
+    out = fixtures["out"]
+    form.build(fixtures["pack"], fixtures["faces"], fixtures["template"], out, code="rater-3")
+    page = out.read_text(encoding="utf-8")
+    assert 'const LOCKED_CODE = "rater-3";' in page
+    # The input lives in the bar for the blank form; the locked one hides it.
+    assert 'id="code"' in page and "codeInput.style.display" in page
+
+    blank = fixtures["out"].with_name("blank.html")
+    form.build(fixtures["pack"], fixtures["faces"], fixtures["template"], blank)
+    assert 'const LOCKED_CODE = "";' in blank.read_text(encoding="utf-8")
+
+
+def test_split_writes_one_file_per_code(tmp_path: Path, fixtures: dict[str, Path]) -> None:
+    written = form.build_split(
+        fixtures["pack"], fixtures["faces"], fixtures["template"], tmp_path / "forms",
+        ["rater-1", "annotator"],
+    )
+    names = [Path(str(entry["path"])).name for entry in written]
+    assert names == ["form-rater-1.html", "form-annotator.html"]
+    for entry in written:
+        page = Path(str(entry["path"])).read_text(encoding="utf-8")
+        assert f'const LOCKED_CODE = "{entry["code"]}"' in page
+
+
+def test_default_codes_are_ten_raters_and_one_annotator() -> None:
+    codes = form.default_codes(10)
+    assert len(codes) == 11
+    assert codes[0] == "rater-1" and codes[-2] == "rater-10"
+    assert codes[-1] == "annotator"
+
+
+def test_split_cli_reports_what_it_wrote(fixtures: dict[str, Path], capsys: pytest.CaptureFixture[str]) -> None:
+    code = form.main(
+        [
+            "--pack",
+            str(fixtures["pack"]),
+            "--faces",
+            str(fixtures["faces"]),
+            "--split",
+            str(fixtures["out"].parent / "forms"),
+            "--codes",
+            "rater-1,annotator",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "wrote 2 pre-filled forms" in out
+    assert "code 'annotator'" in out
 
 
 def test_build_escapes_text_so_one_sentence_cannot_break_the_page(

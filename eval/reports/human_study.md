@@ -75,11 +75,27 @@ All produce sheets the analysis reads unchanged:
 | CSV sheets (`make study`) | you want to hand each person their own file | this document, §Procedure |
 | Google Form | you need a hosted link (raters on phones, no file transfer) | `eval/reports/human_study_form.md` |
 
-The offline form is one **501 kB self-contained file** with all 30 faces embedded as data
-URIs — no hosting, no links that rot, nothing sent anywhere. Send it, the rater opens it,
-types their code, answers Yes/No per item (progress and answers survive a closed tab via
-localStorage), presses *Download my answers*, and sends back `rater_<code>.csv` or
-`annotator.csv`. Put those in `study/` and run `make study-check`.
+The offline form is one **~500 kB self-contained file** with all 30 faces embedded as data
+URIs — no hosting, no links that rot, nothing sent anywhere.
+
+**What "code" means.** It is just the label that says *who answered* — you invent it. The
+defaults are `rater-1 … rater-10` plus `annotator`; any string works. It is needed because
+the downloaded file is named after it (`rater_rater-3.csv`, `annotator.csv`) and because the
+word `annotator` is what tells the analysis that this is the second annotator, not an
+eleventh rater.
+
+**So do not explain it to anyone: hand out the pre-filled copies instead.**
+
+```bash
+make html-form     # study/form.html + study/forms/form-rater-1.html … form-rater-10.html,
+                   # plus study/forms/form-annotator.html — each with its code already inside
+```
+
+Send `form-rater-3.html` to the third person, `form-annotator.html` to the annotator. They
+open it, answer Yes/No (progress survives a closed tab via localStorage), press *Download my
+answers*, and send back a CSV that is already correctly labelled. Nothing to type, nothing to
+remember. `study/form.html` is the blank version, for the case where you would rather assign
+codes by hand.
 
 The Google Form route needs `eval/google_form_import.py` to convert the wide export; that
 converter is tested separately (20 tests) and accepts `да/нет` as well as `yes/no`.

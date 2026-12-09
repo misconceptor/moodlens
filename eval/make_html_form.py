@@ -20,6 +20,7 @@ import csv
 import html
 import json
 import mimetypes
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +66,7 @@ def build(
     out_path: Path,
     *,
     write: bool = True,
+    code: str = "",
 ) -> dict[str, object]:
     items = read_pack(pack_path)
     missing = [item_id for item_id, _ in items if not (faces_dir / f"{item_id}.png").is_file()]
@@ -94,12 +96,53 @@ def build(
     page = (
         template.replace("__ITEMS__", "\n".join(rendered))
         .replace("__DATA__", payload)
+        .replace("__CODE__", json.dumps(code))
         .replace("__COUNT__", str(len(items)))
     )
     if write:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(page, encoding="utf-8")
-    return {"items": len(items), "bytes": len(page.encode("utf-8")), "path": str(out_path)}
+    return {
+        "items": len(items),
+        "bytes": len(page.encode("utf-8")),
+        "path": str(out_path),
+        "code": code,
+    }
+
+
+def default_codes(raters: int) -> list[str]:
+    """The codes to hand out: one per rater, plus the second annotator."""
+    return [f"rater-{index}" for index in range(1, raters + 1)] + ["annotator"]
+
+
+def build_split(
+    pack_path: Path,
+    faces_dir: Path,
+    template_path: Path,
+    out_dir: Path,
+    codes: list[str],
+) -> list[dict[str, object]]:
+    """One pre-filled file per person, so nobody has to be told a code at all.
+
+    The code inside the file is what names the downloaded CSV, so a rater who forgets
+    everything still returns a correctly labelled sheet. `annotator` in the code is what
+    the analysis and the importer use to separate the second annotator from the raters.
+    """
+    written = []
+    for code in codes:
+        safe = re.sub(r"[^a-z0-9_-]+", "_", code.lower())
+        target = out_dir / f"form-{safe}.html"
+        written.append(
+            build(
+                pack_path,
+                faces_dir,
+                template_path,
+                target,
+                write=True,
+                code=code,
+            )
+        )
+    return written
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -109,10 +152,42 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--template", type=Path, default=TEMPLATE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--write", action="store_true", help="actually write the file")
+    parser.add_argument(
+        "--split",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="write one pre-filled file per code (form-rater-1.html, form-annotator.html, ...)",
+    )
+    parser.add_argument("--raters", type=int, default=10, help="how many rater codes in --split")
+    parser.add_argument(
+        "--codes",
+        default=None,
+        help="comma-separated codes for --split (default: rater-1..rater-N,annotator)",
+    )
     args = parser.parse_args(argv)
 
     try:
-        stats = build(args.pack, args.faces, args.template, args.out, write=args.write)
+        if args.split is not None:
+            codes = (
+                [code.strip() for code in args.codes.split(",") if code.strip()]
+                if args.codes
+                else default_codes(args.raters)
+            )
+            written = build_split(
+                args.pack, args.faces, args.template, args.split, codes
+            )
+            size_kb = int(written[0]["bytes"]) / 1024 if written else 0
+            print(f"wrote {len(written)} pre-filled forms ({size_kb:.0f} kB each) into {args.split}")
+            for entry in written:
+                print(f"  {Path(str(entry['path'])).name}: code {entry['code']!r}")
+            print()
+            print("hand one file per person; they answer and download, nothing to type")
+            return 0
+
+        stats = build(
+            args.pack, args.faces, args.template, args.out, write=args.write
+        )
     except (ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}")
         return 1
