@@ -67,6 +67,7 @@ def build(
     *,
     write: bool = True,
     code: str = "",
+    require_code: bool = True,
 ) -> dict[str, object]:
     items = read_pack(pack_path)
     missing = [item_id for item_id, _ in items if not (faces_dir / f"{item_id}.png").is_file()]
@@ -97,8 +98,14 @@ def build(
         template.replace("__ITEMS__", "\n".join(rendered))
         .replace("__DATA__", payload)
         .replace("__CODE__", json.dumps(code))
+        .replace("__REQUIRE_CODE__", "true" if require_code else "false")
         .replace("__COUNT__", str(len(items)))
     )
+    if not require_code:
+        # Remove the code field from the markup, not just from view: a hidden input that the
+        # rater is never asked about is clutter that invites "where do I type the code?".
+        page = re.sub(r'[ \t]*<p id="code-block">.*?</p>\n', "", page, flags=re.S)
+        page = re.sub(r'[ \t]*<label for="code".*?</label>\n', "", page, flags=re.S)
     if write:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(page, encoding="utf-8")
@@ -153,6 +160,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--write", action="store_true", help="actually write the file")
     parser.add_argument(
+        "--no-code",
+        action="store_true",
+        help="no code field at all: file is stamped with the time instead",
+    )
+    parser.add_argument(
         "--split",
         type=Path,
         default=None,
@@ -186,7 +198,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         stats = build(
-            args.pack, args.faces, args.template, args.out, write=args.write
+            args.pack,
+            args.faces,
+            args.template,
+            args.out,
+            write=args.write,
+            require_code=not args.no_code,
         )
     except (ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}")

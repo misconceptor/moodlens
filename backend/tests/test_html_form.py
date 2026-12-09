@@ -92,6 +92,40 @@ def test_a_locked_code_is_baked_in_and_typed_by_nobody(fixtures: dict[str, Path]
     assert 'const LOCKED_CODE = "";' in blank.read_text(encoding="utf-8")
 
 
+def test_the_no_code_build_has_no_code_field_at_all(fixtures: dict[str, Path]) -> None:
+    """Round 2's anonymous variant: nobody is asked for a word that does not exist.
+
+    The field is removed from the markup, not merely hidden — a hidden input still invites
+    "where do I type the code?", which is the question this variant exists to prevent. The
+    downloaded file keeps a `rater_` prefix so `make study-check` picks it up, and a timestamp
+    so two raters' files do not collide.
+    """
+    out = fixtures["out"]
+    form.build(
+        fixtures["pack"],
+        fixtures["faces"],
+        fixtures["template"],
+        out,
+        require_code=False,
+    )
+    page = out.read_text(encoding="utf-8")
+
+    assert 'id="code"' not in page
+    assert 'id="code-block"' not in page
+    assert "const REQUIRE_CODE = false;" in page
+    assert 'const LOCKED_CODE = "";' in page
+    # The download is not gated on a code, and names itself from the clock.
+    assert ".disabled = REQUIRE_CODE && !code" in page
+    assert '"rater_" + stamp' in page
+
+
+def test_the_code_build_still_requires_one(fixtures: dict[str, Path]) -> None:
+    out = fixtures["out"].with_name("with-code.html")
+    form.build(fixtures["pack"], fixtures["faces"], fixtures["template"], out)
+    page = out.read_text(encoding="utf-8")
+    assert 'id="code"' in page and "const REQUIRE_CODE = true;" in page
+
+
 def test_split_writes_one_file_per_code(tmp_path: Path, fixtures: dict[str, Path]) -> None:
     written = form.build_split(
         fixtures["pack"], fixtures["faces"], fixtures["template"], tmp_path / "forms",

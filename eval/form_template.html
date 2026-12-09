@@ -71,6 +71,7 @@
 <script>
 const ITEMS = __DATA__;
 const LOCKED_CODE = __CODE__;
+const REQUIRE_CODE = __REQUIRE_CODE__;
 const KEY = "moodlens-study-v1";
 const state = JSON.parse(localStorage.getItem(KEY) || "{}");
 
@@ -88,10 +89,10 @@ function refresh() {
   }
   document.getElementById("progress").textContent =
     answered + " of " + ITEMS.length + " answered";
-  const code = document.getElementById("code").value.trim();
-  document.getElementById("download").disabled = !code;
+  const code = document.getElementById("code") ? document.getElementById("code").value.trim() : "";
+  document.getElementById("download").disabled = REQUIRE_CODE && !code;
   document.getElementById("hint").textContent =
-    !code
+    REQUIRE_CODE && !code
       ? "enter your code first"
       : answered < ITEMS.length
         ? (ITEMS.length - answered) + " still blank — blanks import as skips"
@@ -120,7 +121,15 @@ for (const item of ITEMS) {
 }
 
 const codeInput = document.getElementById("code");
-if (LOCKED_CODE) {
+if (!REQUIRE_CODE || !codeInput) {
+  // Anonymous mode: no code at all. The bar loses its input and the top paragraph goes away,
+  // so nobody is asked for a word that does not exist. The downloaded file is stamped with the
+  // time instead, which is enough to keep two raters' files apart.
+  const label = document.querySelector(".code-label");
+  if (label) label.style.display = "none";
+  const block = document.getElementById("code-block");
+  if (block) block.style.display = "none";
+} else if (LOCKED_CODE) {
   // A per-rater copy: the code is already inside, so the rater types nothing and the
   // download filename still comes out correctly labelled.
   state.code = LOCKED_CODE;
@@ -136,11 +145,13 @@ if (LOCKED_CODE) {
 } else {
   codeInput.value = state.code || "";
 }
-codeInput.addEventListener("input", () => {
-  state.code = codeInput.value;
-  save();
-  refresh();
-});
+if (codeInput) {
+  codeInput.addEventListener("input", () => {
+    state.code = codeInput.value;
+    save();
+    refresh();
+  });
+}
 refresh();
 
 function csvCell(value) {
@@ -149,7 +160,8 @@ function csvCell(value) {
 }
 
 document.getElementById("download").addEventListener("click", () => {
-  const code = document.getElementById("code").value.trim();
+  const codeInputEl = document.getElementById("code");
+  const code = codeInputEl ? codeInputEl.value.trim() : "";
   const annotator = /annotator/i.test(code);
   const column = annotator ? "annotator_yes_no" : "rater_yes_no";
   const lines = [["item_id", "text", column, "notes"].join(",")];
@@ -160,9 +172,17 @@ document.getElementById("download").addEventListener("click", () => {
   }
   const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", "_").replace(/:/g, "");
   const safe = code.replace(/[^a-z0-9_-]+/gi, "_");
+  // No code, no name: the file is still called rater_* so `make study-check` picks it up,
+  // and the timestamp keeps two raters' downloads apart.
+  const name = annotator
+    ? "annotator"
+    : code
+      ? "rater_" + safe
+      : "rater_" + stamp;
   link.href = URL.createObjectURL(blob);
-  link.download = (annotator ? "annotator" : "rater_" + safe) + ".csv";
+  link.download = name + ".csv";
   link.click();
   URL.revokeObjectURL(link.href);
 });

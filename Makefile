@@ -66,6 +66,10 @@ study-check: ## validate returned sheets and print the analysis command
 pack2: ## build round 2's study pack (fresh items, balanced by the automated proxy)
 	$(PY) eval/human_study_pack_v2.py --write
 
+html-form2: ## study/form_v2.html — round 2, no code field, faces from study/faces_v2
+	node eval/capture_faces.mjs --pack eval/reports/study_pack_v2.csv --out study/faces_v2
+	$(PY) eval/make_html_form.py --pack eval/reports/study_pack_v2.csv --faces study/faces_v2 --out study/form_v2.html --no-code --write
+
 faces: ## face-only screenshots for the 30 study items (needs UI :5173 + API :8000 up)
 	node eval/capture_faces.mjs
 

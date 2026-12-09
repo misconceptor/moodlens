@@ -22,8 +22,14 @@ const require = createRequire("/home/artsiomh/.cache/pw/");
 const { chromium } = require("playwright-core");
 
 const REPO = "/home/artsiomh/deep/moodlens";
-const PACK = join(REPO, "eval/reports/study_pack.csv");
-const OUT = join(REPO, "study/faces");
+// Defaults are round 1; pass --pack / --out to capture another pack's faces.
+const args = process.argv.slice(2);
+const argOf = (name, fallback) => {
+  const index = args.indexOf(name);
+  return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
+};
+const PACK = argOf("--pack", join(REPO, "eval/reports/study_pack.csv"));
+const OUT = argOf("--out", join(REPO, "study/faces"));
 const CHROME = "/usr/bin/chromium";
 
 // Minimal CSV reader: the pack quotes fields and contains commas inside quotes.

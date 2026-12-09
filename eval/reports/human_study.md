@@ -62,10 +62,17 @@ Round 1 is closed and negative (κ 0.138, REPORT §8). Round 2 is prepared but *
 it is a different experiment, not a repeat:
 
 ```bash
-make pack2     # -> eval/reports/study_pack_v2.csv + study_pack_v2.md
-make study     # blank sheets (adjust rater count/codes if needed)
-make faces     # (no-op: the faces folder already matches the current code)
+make pack2       # -> eval/reports/study_pack_v2.csv + study_pack_v2.md
+make html-form2  # -> study/form_v2.html (no code field) + study/faces_v2/ (30 faces)
+make study-check # validates returned sheets; point --dir at where you collected them
 ```
+
+`study/form_v2.html` is **one file with no code field at all** — nothing to type, nothing to
+explain. A rater opens it, answers, presses *Download my answers*, and sends back
+`rater_<timestamp>.csv`; the timestamp is the only thing distinguishing one person's file from
+another. Drop the returned files into a folder and run
+`python eval/human_study_analysis.py --check --dir <folder>`; rename one of them to
+`annotator.csv` if you have a second annotator for this round.
 
 Three design changes, each answering a failure of round 1:
 
