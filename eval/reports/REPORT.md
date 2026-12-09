@@ -250,6 +250,56 @@ mismatches and (b) a model whose VAD is too flat on affectless text. The honest 
 **fresh pack** to see whether the 0.138 κ reproduces at all, not a speculative redesign of a
 face that the automated check cannot fault. Recorded because the first plan was wrong.
 
+### 8f. Round 2: the disagreement replicated, and the proxy lost its bid to replace humans
+
+A second pack was built for exactly one purpose — to find out whether round 1's κ was an
+artefact of those 30 items or a property of the face (`eval/human_study_pack_v2.py`, D54). It
+reuses **no** text from round 1, contains **4 real abstentions** (the abstention face had never
+actually been tested, see §8a-bis), and is deliberately split **21 coherent / 9 proxy-suspect**
+items.
+
+**What came back.** 5 raters × 30 items, all complete (`study/ready2/`, one file per person,
+no codes; analysed into [`human_study_results_v2.md`](human_study_results_v2.md)). No second
+annotator this round, so the protocol's κ is not computable and only pairwise agreement among
+raters is reported.
+
+| measure | round 1 (9 raters) | round 2 (5 raters) |
+|---|---|---|
+| endorsement | 0.681 | **0.873** |
+| mean pairwise Cohen's κ | 0.138 (min −0.343) | **0.127 (min −0.154)** |
+
+**The κ replicated; the endorsement number did not.** Different items, different raters, five
+instead of nine — and agreement between raters lands at essentially the same place, while
+endorsement swings by 19 points. That is the strongest evidence in this project for the rule the
+analysis script enforces: *endorsement without κ is a measure of how willing people are to say
+yes*, not of the face.
+
+**The proxy failed its own experiment.** Round 2's pack was balanced so the automated
+FACS check could be tested as a substitute for another human round. It is not one:
+
+| stratum | items | mean endorsement | lowest | items where raters split (< 0.7) |
+|---|---|---|---|---|
+| `ok` (proxy calls it coherent) | 21 | 0.857 | 0.40 | **5** |
+| `suspect` (proxy flags it) | 9 | **0.911** | 0.80 | **0** |
+
+The items the proxy suspected were endorsed *more* consistently than the ones it blessed. On
+this evidence the automated check is a **regression gate for geometry** (it did catch a real
+thing: the archetype table's FACS-consistency), and nothing more — it cannot predict where
+humans disagree, so it cannot replace a study. Reported as measured, in the direction that
+costs the project its cheaper option.
+
+**The abstention face finally got tested.** The four `uncertain` items scored 0.60, 1.00, 0.60
+and 0.40. No collapse, no stand-out failure — and the 1.00 is instructive: "Get back on your
+meds mate..You aren't funny at all..." got a fully endorsed non-committal face, which is the
+correct answer for a text whose emotional target is ambiguous. Four items is not evidence of
+quality; it is evidence that the pose is not broken, which is more than round 1 could say.
+
+**What is still not claimed.** Readability. Both rounds agree that raters do not agree enough
+for either endorsement number to describe the face, and the second round makes the disagreement
+look structural rather than accidental. A third round with a fresh independent annotator and
+more raters would be the honest way to press further; until then the report's answer to "does
+the face work?" stays *"we cannot tell, and here is the evidence that we cannot."*
+
 ## 8a. Abstention: dead, then revived by calibration
 
 Before calibration, the pack could not find a single item the model was unsure about: across a

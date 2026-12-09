@@ -94,13 +94,13 @@ docs/             MODEL_CARD.md, DECISIONS.md (44 entries), this summary
 
 ## Not done, not claimed
 
-- ~~**Human study**~~ — **run, result negative** (9 raters × 30 items): endorsement 0.681 but
-  mean pairwise κ **0.138** against a 0.5 bar, so the number is not a measurement of the face.
-  The useful part is the shape of the failure: 3/30 items satisfied all nine raters, 3/30
-  satisfied ≤ 3, concentrated in curiosity/approval/realization, and the notes converge on
-  brows too low, eyes too large, mouth smiling on negative text. Next: fix the geometry, then
-  a **fresh** pack (these 30 items are contaminated). Two deviations disclosed: n = 9, and the
-  second annotator is the author. See REPORT §8, `human_study_results.md`, D52.
+- ~~**Human study**~~ — **run twice, negative both times.** Round 1: 9 raters × 30 items,
+  endorsement 0.681, **κ 0.138**. Round 2 (fresh items, 5 raters): endorsement **0.873**, κ
+  **0.127**. Endorsement moved 19 points; κ did not move — so the number people quote measures
+  politeness, not the face. Round 2 also tested the automated FACS proxy as a cheaper substitute:
+  it failed (suspect items were endorsed *more* consistently, 0.911 vs 0.857), so the proxy stays
+  a geometry regression gate. The abstention pose finally got four data points
+  (0.60/1.00/0.60/0.40). See REPORT §8, §8f, D52–D55.
 - ~~**Per-label calibration**~~ — **done** (`training/calibrate_isotonic.py`): ECE 0.113 →
   0.006, abstention revived.
 - ~~**Out-of-domain signal**~~ — **done**, after four failures (`eval/ood_probe.py`,

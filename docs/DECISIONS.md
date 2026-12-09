@@ -484,3 +484,21 @@ items it suspects, because that split is the experiment — if proxy-suspect ite
 disagreement, the cheap deterministic check can replace another human round; if they do not, the
 proxy remains only a regression gate. Either way the result must be reported per stratum, never
 pooled, or the deliberate mix becomes a fabricated average.
+
+**D55. Round 2 replicated the disagreement and killed the proxy's bid to replace humans.**
+5 raters × 30 fresh items gave endorsement 0.873 and κ 0.127 — against round 1's 0.681 and
+0.138. The κ landed in the same place on different texts with different people while endorsement
+moved 19 points, which settles the question round 1 left open: the disagreement is a property of
+the face-raters pairing, not of those particular 30 items, and endorsement without κ measures
+politeness. The expensive part of the round was the point of it: the pack was deliberately 21/9
+between items the FACS proxy calls coherent and items it suspects, so the proxy could be tested
+as a cheap substitute for a human round. It failed, and in the wrong direction for the project —
+the suspect items were endorsed *more* consistently (0.911, zero splits) than the coherent ones
+(0.857, five splits). So the automated check stays what D53 said it was, a regression gate for
+geometry, and the report now says in two independent rounds that it cannot predict human
+disagreement. The abstention pose, untested in round 1 because of a measurement bug (D54),
+finally has data: four items at 0.60/1.00/0.60/0.40, including a fully endorsed non-committal
+face for an insult with an ambiguous target — not proof of quality, but proof of "not broken".
+Two costs are recorded rather than hidden: n = 5 with no second annotator means the protocol's κ
+is not computable this round, and the pack's deliberate stratum mix means the pooled 0.873 must
+never be quoted alone.

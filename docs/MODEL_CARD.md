@@ -177,38 +177,38 @@ its threshold was calibrated on the unpruned model and the pruned one shipped. T
 now measures through the served code path and a regression test pins the invariant
 (REPORT §8d).
 
-## Human evaluation (run — result negative)
+## Human evaluation (run twice — result negative both times)
 
-The one question a test set cannot answer: does the rendered face read as the emotion the
-text conveys? 9 raters × 30 fixed items, yes/no, plus a second annotator for κ
-(`eval/reports/human_study_results.md`, REPORT §8).
+The one question a test set cannot answer: does the rendered face read as the emotion the text
+conveys? Two rounds, different items, different raters, same answer:
 
-| measure | value |
-|---|---|
-| endorsement ("yes, the face fits") | 0.681 |
-| mean pairwise Cohen's κ across 9 raters | **0.138** (bar was 0.5) |
-| κ, author-as-annotator vs the 9 raters | 0.219 |
+| measure | round 1 (9 raters × 30) | round 2 (5 raters × 30) |
+|---|---|---|
+| endorsement ("yes, the face fits") | 0.681 | 0.873 |
+| mean pairwise Cohen's κ | **0.138** | **0.127** |
+| bar the protocol set | 0.5 | 0.5 |
 
-**Because κ failed, the 0.681 is not a result about the face** — it cannot be separated from
-how willing people were to say yes. What the study does establish is the *shape* of the
-failure: 3 of 30 items were endorsed by all 9 raters and 3 by ≤ 3 of 9, concentrated in
-`curiosity`, `approval` and `realization`. Rater notes point at the geometry, not the
-classifier: brows read as a different emotion ("brows too low", "make brows ^ shaped"), eyes
-too large for non-surprise emotions, and the mouth smiling on items that are clearly negative
-("'assault' usually does not cause smiles").
+**Endorsement moved 19 points; κ did not move.** That is the finding: the number people like to
+quote is a measure of how willing raters are to say yes, and the number that actually describes
+the face says raters cannot agree about it. Both rounds therefore support exactly one statement
+— *on these items, the faces are not reliably readable* — and nothing about readability.
 
-Two deviations, disclosed rather than smoothed: n = 9 instead of the protocol's 10, and the
-second annotator is the author, so that κ is a self-versus-audience number rather than an
-independent reliability estimate.
+What the rounds did establish, in the direction that costs the model card its comfort:
 
-**The notes were checked against the geometry, and the geometry held up.** Replaying the same
-30 items through the serving path against FACS prototypes (`eval/face_readability.py`) shows
-all 7 archetypes landing on their own prototypes, and the complaints decompose into: 2 items
-where the *model's label* disagrees with the annotators (the face is faithful to a positive
-label on a text people read as hostile), 2 where valence modulation flips the read emotion, and
-4 soft-blend cases that are not defects. No item smiles on negative valence. A proposed
-geometry fix measured at one item out of thirty and was reverted (D53). So the next step is a
-fresh study pack — the 30 items here are contaminated — not a redesign of the face.
+- round 1 localised the failure (3/30 items endorsed by everyone, 3/30 by almost nobody,
+  concentrated in curiosity/approval/realization) and produced notes that named geometry
+  features; replaying those items against FACS prototypes showed the geometry is
+  FACS-consistent, so the notes were about two label disagreements and several affectless texts,
+  not about a broken rig (D53);
+- round 2 tested the hypothesis that the automated proxy could replace another human round, by
+  pre-balancing the pack 21 coherent / 9 proxy-suspect. **It cannot**: the suspect items were
+  endorsed *more* consistently (0.911, no splits) than the coherent ones (0.857, five splits);
+- round 2 also gave the abstention pose its first real test (four items at 0.60/1.00/0.60/0.40),
+  after round 1 accidentally left it untested through a calibration mismatch (D54).
+
+Disclosed deviations: round 1 had n = 9 instead of 10 and its second annotator was the author;
+round 2 had n = 5 and no second annotator. Neither round's endorsement figure may be quoted
+without its κ.
 
 ## Fairness and bias
 
