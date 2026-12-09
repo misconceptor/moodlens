@@ -215,6 +215,41 @@ suppression rule for the smile channel on negative valence), followed by a *fres
 and a re-run — the same 30 items would be contaminated now that ten people have seen them.
 The report will carry the second result next to this one, whatever it says.
 
+### 8e. So the geometry was measured without people — and the plan changed
+
+Before redesigning the face on the strength of six free-text notes, the same 30 items were
+replayed through the serving path and compared against **FACS prototypes**: the facial-action
+table that says which muscle movements constitute which emotion, written as vectors over the
+rig's 12 parameters (`eval/face_readability.py`; no humans, deterministic, re-runnable).
+
+**Arm A — is the authored table even right?** All 7 archetypes land nearest their own
+prototype (7/7). The archetype YAML is FACS-consistent; nothing to fix there.
+
+**Arm B — what do the raters' three complaints actually correspond to?** Of 30 items, 22
+produce a face that reads as the emotion it was blended from. The 8 misses split into three
+different diseases, which the notes had blurred into one:
+
+| failure type | items | what it really is |
+|---|---|---|
+| `label_mismatch` | 2 (19, 21) | texts the annotators called negative that the model reads as positive — **the face is faithful to a label nobody asked for**; this is a classifier/annotation problem, not geometry |
+| `modulation_shift` | 2 (6, 20) | valence modulation moved the face off its own blend — the smile/brow channel is strong enough to change the read emotion |
+| `blend_off_argmax` | 4 (5, 10, 15, 27) | the soft blend leans to a different archetype than the argmax label; legitimate behaviour of a multilabel blend, not a defect |
+| smile on negative valence | **0** | the D27 max-collapse fix holds; "the face smiles at assault" (item 9) is the `label_mismatch` case: the model answered `approval` 1.00 |
+
+**The fix that measurement killed.** Hypothesis: faces collapse to `neutral` and lose their
+emotion-specific geometry, so blend in the valence/arousal quadrant when `neutral` dominates.
+Implemented, then measured before/after on the same 30 items: mean expressiveness **1.09 →
+1.11**, flat faces 6 → 5, prototype coherence unchanged. One item out of thirty, for a new
+rule that fires on real traffic. Reverted (D53). The remaining flat faces are texts whose
+predicted valence is ≈ 0 — a neutral face for an affectless sentence is not a bug in the face.
+
+**What this changes.** D52 planned "fix the geometry, then re-run the study". The measurement
+says there is no evidence-based geometry change to make from this data: the archetype table is
+FACS-consistent, the smile bug is fixed, and the two genuine complaints are (a) two annotation
+mismatches and (b) a model whose VAD is too flat on affectless text. The honest next step is a
+**fresh pack** to see whether the 0.138 κ reproduces at all, not a speculative redesign of a
+face that the automated check cannot fault. Recorded because the first plan was wrong.
+
 ## 8a. Abstention: dead, then revived by calibration
 
 The pack attempted to include items the model was unsure about and could not find any:

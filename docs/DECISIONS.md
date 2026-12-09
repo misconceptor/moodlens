@@ -448,3 +448,21 @@ testable target — and the follow-up must use a *fresh* pack, since ten people 
 these 30 items. The temptation was to report 0.681 as "the face reads correctly 68% of the
 time"; κ exists precisely to stop that sentence, and the fact that the number looked fine is
 what makes the discipline worth keeping.
+
+**D53. The face turned out to be the wrong thing to fix, and the measurement of an
+implemented fix is what settled it.** D52 concluded from the study's notes that the next
+iteration was a geometry change. Before redesigning on six free-text notes I replayed the same
+30 items through the serving path against FACS prototypes (`eval/face_readability.py`), and it
+took the opposite position: all 7 archetypes already land on their own prototypes, the smile
+bug from D27 is genuinely gone (0 items smile on negative valence), and the notes' three
+complaints decompose into two annotation mismatches (items 19, 21 — the model reads a negative
+text as positive and the face faithfully draws it), two modulation flips (6, 20), and four
+soft-blend cases that are not defects at all. I had already written the fix my hypothesis
+implied — a quadrant fallback that lends emotion geometry when `neutral` dominates — and it
+measured at **+0.02 mean expressiveness and one item out of thirty**, with prototype coherence
+unchanged. Reverted. Two lessons recorded rather than learned privately: free-text criticism
+is not a diagnosis until it is decomposed into countable failure types, and a fix needs its
+before/after on the same fixtures before it earns a line of code. What actually remains is a
+model whose valence is ≈ 0 on affectless text — a neutral face there is correct — and a
+handful of label disagreements that belong to the benchmark, not the rig. So the next step is a
+fresh study pack to see whether κ = 0.138 even reproduces, not a speculative face redesign.

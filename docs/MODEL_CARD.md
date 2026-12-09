@@ -199,9 +199,16 @@ too large for non-surprise emotions, and the mouth smiling on items that are cle
 
 Two deviations, disclosed rather than smoothed: n = 9 instead of the protocol's 10, and the
 second annotator is the author, so that κ is a self-versus-audience number rather than an
-independent reliability estimate. The next face iteration (brow shape, eye aperture, smile
-suppression on negative valence) needs a *fresh* pack, because these 30 items are now
-contaminated.
+independent reliability estimate.
+
+**The notes were checked against the geometry, and the geometry held up.** Replaying the same
+30 items through the serving path against FACS prototypes (`eval/face_readability.py`) shows
+all 7 archetypes landing on their own prototypes, and the complaints decompose into: 2 items
+where the *model's label* disagrees with the annotators (the face is faithful to a positive
+label on a text people read as hostile), 2 where valence modulation flips the read emotion, and
+4 soft-blend cases that are not defects. No item smiles on negative valence. A proposed
+geometry fix measured at one item out of thirty and was reverted (D53). So the next step is a
+fresh study pack — the 30 items here are contaminated — not a redesign of the face.
 
 ## Fairness and bias
 
